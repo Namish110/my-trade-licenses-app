@@ -1,93 +1,103 @@
-<div class="page-wrapper">
+<div class="page-wrapper" [class.public]="!isUser">
 
-  <!-- HEADER -->
-  <div class="container mb-4" *ngIf="!isUser">
-    <div class="d-flex justify-content-between align-items-center">
-      <a routerLink="/" class="back-link">
-        <i class="bi bi-arrow-left"></i> Back to Home
-      </a>
-
-      <div class="d-flex align-items-center gap-2">
-        <div class="icon-box">
-          <i class="bi bi-building"></i>
-        </div>
-        <div>
-          <div class="header-title">Track Application</div>
-          <small class="text-muted">GBA Trade License Portal</small>
-        </div>
+  <!-- Public header (opened outside the trader portal) -->
+  <div class="container public-header" *ngIf="!isUser">
+    <a routerLink="/" class="back-link">
+      <i class="bi bi-arrow-left"></i> Back to Home
+    </a>
+    <div class="d-flex align-items-center gap-2">
+      <div class="icon-tile primary"><i class="bi bi-building"></i></div>
+      <div>
+        <div class="fw-semibold">Track Application</div>
+        <small class="text-muted-2">GBA Trade License Portal</small>
       </div>
     </div>
   </div>
 
-  <!-- MAIN CARD -->
-  <div class="container">
-    <div class="main-card">
-
-      <!-- TITLE -->
-      <div class="text-center mb-4">
-        <h2 class="fw-bold">Track Your Application</h2>
-        <p class="text-muted">
-          Enter your Application ID or Trade License ID to check the current status
-        </p>
+  <div [class.container]="!isUser">
+    <header class="page-header">
+      <div>
+        <h2>Track Your Application</h2>
+        <p>Your submitted applications and where each one is in the approval process.</p>
       </div>
+      <a *ngIf="isUser && !requiresSignIn" class="btn btn-primary btn-sm" routerLink="/trader/new-licenses">
+        <i class="bi bi-plus-circle"></i> New Application
+      </a>
+    </header>
 
-      <!-- NOT SIGNED IN -->
-      <div *ngIf="requiresSignIn" class="result-card text-center">
-        <i class="bi bi-shield-lock fs-1 text-primary"></i>
-        <h5 class="fw-semibold mt-2">Sign in to track your applications</h5>
-        <p class="text-muted mb-3">
-          Your applications are linked to the mobile number you registered with. Sign in with the OTP sent to it to see their status and history.
-        </p>
-        <div class="d-flex justify-content-center gap-2 flex-wrap">
-          <a class="btn btn-primary" routerLink="/login" [queryParams]="signInQueryParams">Sign In with OTP</a>
-          <a class="btn btn-outline-primary" routerLink="/create-account">Create Account</a>
-        </div>
+    <!-- NOT SIGNED IN -->
+    <div *ngIf="requiresSignIn" class="gba-card text-center signin-card">
+      <i class="bi bi-shield-lock fs-1 text-primary"></i>
+      <h5 class="fw-semibold mt-2">Sign in to track your applications</h5>
+      <p class="text-muted-2 mb-3">
+        Your applications are linked to the mobile number you registered with. Sign in with the OTP sent to it to see their status and history.
+      </p>
+      <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a class="btn btn-primary" routerLink="/login" [queryParams]="signInQueryParams">Sign In with OTP</a>
+        <a class="btn btn-outline-primary" routerLink="/create-account">Create Account</a>
       </div>
+    </div>
 
+    <ng-container *ngIf="!requiresSignIn">
       <!-- SEARCH -->
-      <div class="search-box" *ngIf="!requiresSignIn">
+      <div class="search-box">
+        <label class="visually-hidden" for="trackSearch">Search your applications</label>
         <div class="input-group">
-          <span class="input-group-text bg-white">
-            <i class="bi bi-search text-muted"></i>
-          </span>
+          <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
           <input
-            type="text"
+            id="trackSearch"
+            type="search"
             class="form-control"
-            placeholder="Filter by Application ID / Trade Licence ID / Trade Name"
+            placeholder="Search by application number, trade name or licence ID"
             [(ngModel)]="applicationId"
             name="applicationId"
             (ngModelChange)="onSearch()"
+            autocomplete="off"
           />
+          <button *ngIf="applicationId" type="button" class="btn btn-outline-secondary" (click)="resetSearch()" aria-label="Clear search">
+            <i class="bi bi-x-lg"></i>
+          </button>
         </div>
       </div>
-      <div *ngIf="applicationsLoading || loading" class="text-center text-muted mt-3">Loading...</div>
-      <div *ngIf="loadError && !applicationsLoading" class="text-center text-danger mt-2">{{ loadError }}</div>
 
-      <div *ngIf="filteredApplications.length > 1 && !applicationsLoading" class="result-card mb-4">
-        <h6 class="fw-semibold mb-3">Select an application ({{ filteredApplications.length }} found)</h6>
-        <div class="table-responsive">
-          <table class="table table-sm align-middle mb-0">
+      <div *ngIf="loadError && !applicationsLoading" class="gba-alert gba-alert-danger" role="alert">
+        <i class="bi bi-exclamation-octagon"></i>
+        <span>{{ loadError }} <button type="button" class="link-btn" (click)="loadApplications()">Try again</button></span>
+      </div>
+
+      <!-- LIST -->
+      <div class="gba-card list-card" *ngIf="!loadError">
+        <div class="list-head">
+          <h3 class="gba-card-title">My applications</h3>
+          <small class="text-muted-2" *ngIf="!applicationsLoading">{{ totalRecords }} found</small>
+        </div>
+
+        <div *ngIf="applicationsLoading" class="py-3" aria-busy="true">
+          <div class="skeleton mb-2" style="height: 16px"></div>
+          <div class="skeleton mb-2" style="height: 16px; width: 85%"></div>
+          <div class="skeleton" style="height: 16px; width: 70%"></div>
+        </div>
+
+        <div *ngIf="!applicationsLoading && applications.length" class="table-responsive">
+          <table class="gba-table">
             <thead>
               <tr>
-                <th>Application ID</th>
-                <th>Trade Name</th>
-                <th>Status</th>
-                <th>Submitted On</th>
-                <th style="width: 90px;">Action</th>
+                <th scope="col">Application No.</th>
+                <th scope="col">Trade Name</th>
+                <th scope="col">Status</th>
+                <th scope="col">Submitted On</th>
+                <th scope="col"><span class="visually-hidden">Action</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let app of filteredApplications">
-                <td>{{ app.applicationNumber || app.licenceApplicationID }}</td>
+              <tr *ngFor="let app of applications"
+                  [class.selected]="selectedApplication?.licenceApplicationID === app.licenceApplicationID">
+                <td class="fw-semibold">{{ app.applicationNumber || app.licenceApplicationID }}</td>
                 <td>{{ app.tradeName || '-' }}</td>
-                <td>{{ app.licenceApplicationStatusName || app.currentStatusDescription || '-' }}</td>
-                <td>{{ app.applicationSubmitDate | date:'dd MMM yyyy' }}</td>
-                <td>
-                  <button
-                    class="btn btn-sm btn-outline-primary"
-                    type="button"
-                    (click)="onSelectApplication(app)"
-                  >
+                <td><span class="chip chip-{{ statusTone(app) }}">{{ statusLabel(app) }}</span></td>
+                <td>{{ app.applicationSubmitDate ? (app.applicationSubmitDate | date:'dd MMM yyyy') : '-' }}</td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-outline-primary" type="button" (click)="onSelectApplication(app)">
                     Track
                   </button>
                 </td>
@@ -95,141 +105,95 @@
             </tbody>
           </table>
         </div>
-        <div class="d-flex justify-content-between align-items-center mt-3" *ngIf="totalPages > 1">
-          <small class="text-muted">
-            Page {{ pageNumber }} of {{ totalPages }} ({{ totalRecords }} records)
-          </small>
+
+        <div *ngIf="!applicationsLoading && !applications.length" class="empty-state">
+          <i class="bi bi-inbox"></i>
+          <ng-container *ngIf="applicationId; else noneYet">
+            <p class="mb-2">No application matches "{{ applicationId }}".</p>
+            <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetSearch()">Clear search</button>
+          </ng-container>
+          <ng-template #noneYet>
+            <p class="mb-2">You have no submitted applications yet. Saved drafts are on your dashboard.</p>
+            <a class="btn btn-primary btn-sm" routerLink="/trader/new-licenses">Apply for a new licence</a>
+          </ng-template>
+        </div>
+
+        <div class="pager" *ngIf="totalPages > 1 && !applicationsLoading">
+          <small class="text-muted-2">Page {{ pageNumber }} of {{ totalPages }}</small>
           <div class="d-flex gap-2">
-            <button
-              class="btn btn-sm btn-outline-secondary"
-              type="button"
-              [disabled]="pageNumber === 1 || applicationsLoading"
-              (click)="changePage(pageNumber - 1)"
-            >
-              Previous
-            </button>
-            <button
-              class="btn btn-sm btn-outline-secondary"
-              type="button"
-              [disabled]="pageNumber === totalPages || applicationsLoading"
-              (click)="changePage(pageNumber + 1)"
-            >
-              Next
-            </button>
+            <button class="btn btn-sm btn-outline-secondary" type="button"
+                    [disabled]="pageNumber === 1" (click)="changePage(pageNumber - 1)">Previous</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button"
+                    [disabled]="pageNumber === totalPages" (click)="changePage(pageNumber + 1)">Next</button>
           </div>
         </div>
       </div>
 
-      <!-- RESULT -->
-      <div *ngIf="searchResult === 'found' && applicationData" class="result-card">
-
-        <!-- CARD HEADER -->
-        <div class="d-flex justify-content-between align-items-start mb-3">
+      <!-- DETAILS -->
+      <section *ngIf="searchResult === 'found' && applicationData" class="gba-card detail-card" aria-live="polite">
+        <div class="detail-head">
           <div>
-            <h5 class="fw-semibold mb-1">
+            <h3 class="gba-card-title">
               {{ applicationData.tradeName }}
-              <span class="badge bg-warning text-dark ms-2">{{ applicationData.currentStatusLabel }}</span>
-            </h5>
-
-            <div class="text-muted small">
-              Application ID: {{ applicationData.id }}
-            </div>
-
-            <div class="text-muted small">
-              {{ applicationData.type }}
-            </div>
-
-            <div class="text-muted small">
-              <i class="bi bi-geo-alt"></i>
-              {{ applicationData.address }}
-            </div>
+              <span class="chip chip-{{ statusTone(selectedApplication) }} ms-1">{{ applicationData.currentStatusLabel }}</span>
+            </h3>
+            <div class="text-muted-2 small mt-1">Application No. {{ applicationData.id }} · {{ applicationData.applicantName }}</div>
+            <div class="text-muted-2 small"><i class="bi bi-geo-alt"></i> {{ applicationData.address }}</div>
           </div>
-
-          <div class="text-end small">
-            <div class="text-muted">Submitted on</div>
-            <div class="fw-semibold">{{ applicationData.submittedOn }}</div>
+          <div class="text-md-end small">
+            <div class="text-muted-2">Submitted on</div>
+            <div class="fw-semibold">{{ applicationData.submittedOn ? (applicationData.submittedOn | date:'dd MMM yyyy') : '-' }}</div>
+            <button type="button" class="link-btn small mt-1" (click)="closeDetails()">Close</button>
           </div>
         </div>
 
-        <!-- STATUS -->
         <div class="status-box">
-          <div class="status-icon">
-            <i class="bi bi-calendar-event"></i>
-          </div>
+          <div class="icon-tile primary"><i class="bi bi-calendar-event"></i></div>
           <div>
             <div class="fw-semibold">{{ currentTimelineStep?.label || applicationData.currentStatusLabel }}</div>
-            <small *ngIf="currentTimelineStep?.date">{{ currentTimelineStep?.date | date:'dd MMMM yyyy, hh:mm a' }}</small>
+            <small class="text-muted-2" *ngIf="currentTimelineStep?.date">{{ currentTimelineStep?.date | date:'dd MMMM yyyy, hh:mm a' }}</small>
           </div>
         </div>
         <div *ngIf="searchError" class="text-danger mt-2">{{ searchError }}</div>
 
-        <!-- TIMELINE -->
-        <h6 class="fw-semibold mt-4 mb-3">Application Timeline</h6>
+        <h4 class="timeline-title">Processing history</h4>
+        <div *ngIf="loading" class="skeleton" style="height: 40px"></div>
+        <p *ngIf="!loading && applicationData.timeline.length === 0" class="text-muted-2">No processing steps recorded yet.</p>
+        <ol *ngIf="!loading && applicationData.timeline.length > 0" class="status-steps">
+          <li *ngFor="let step of applicationData.timeline" [class.done]="step.completed" [class.current]="step.current">
+            <span class="dot" aria-hidden="true"></span>
+            <span>
+              {{ step.label }}
+              <span class="step-detail">
+                {{ step.date | date:'dd MMM yyyy, hh:mm a' }}<ng-container *ngIf="step.updatedBy !== '-'"> · {{ step.updatedBy }}</ng-container>
+              </span>
+              <span class="step-detail" *ngIf="step.remarks && step.remarks !== '-'">“{{ step.remarks }}”</span>
+            </span>
+          </li>
+        </ol>
 
-        <div *ngIf="applicationData.timeline.length === 0" class="text-muted">No timeline entries found.</div>
-        <div *ngIf="applicationData.timeline.length > 0" class="table-responsive">
-          <table class="table table-bordered mb-0">
-            <thead class="table-light">
-              <tr>
-                <th style="width: 180px;">Date</th>
-                <th style="width: 200px;">Updated By</th>
-                <th style="width: 220px;">Process</th>
-                <th>Remarks</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let step of applicationData.timeline">
-                <td>{{ step.date | date:'dd-MMM-yyyy HH:mm' }}</td>
-                <td>{{ step.updatedBy }}</td>
-                <td>{{ step.label }}</td>
-                <td>{{ step.remarks }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="action-buttons mt-4 d-flex justify-content-center gap-3">
-          <!-- Download Acknowledgement (only after successful payment) -->
-          <button
-            class="btn btn-outline-primary px-4 py-2 d-flex align-items-center gap-2"
-            *ngIf="canViewAcknowledgement"
-            [disabled]="loading"
-            (click)="openAcknowledgement()"
-          >
-            <i class="bi bi-file-earmark-text"></i>
-            Download Acknowledgement
+        <div class="detail-actions">
+          <button class="btn btn-outline-primary" *ngIf="canViewAcknowledgement" [disabled]="loading" (click)="openAcknowledgement()">
+            <i class="bi bi-file-earmark-text"></i> Acknowledgement
           </button>
-          <button
-            class="btn btn-success px-4 py-2 d-flex align-items-center gap-2"
-            [disabled]="!canDownloadCertificate || loading"
-            (click)="downloadCertificateFromTrack()"
-          >
-            <i class="bi bi-download"></i>
-            Download Licence Certificate
+          <button class="btn btn-success" *ngIf="canDownloadCertificate" [disabled]="loading" (click)="downloadCertificateFromTrack()">
+            <i class="bi bi-download"></i> Licence Certificate
           </button>
         </div>
-      </div>
-
-
-      <div *ngIf="searchResult === 'not_found' && !loading" class="help-card">
-        <h6 class="fw-semibold mb-1">Application not found</h6>
-        <p class="text-muted small mb-0">Enter a valid Application ID, Licence Application ID, or Trade Licence ID.</p>
-      </div>
-
+      </section>
 
       <!-- HELP -->
-      <div *ngIf="!searchResult" class="help-card">
-        <h6 class="fw-semibold">Can't find your Application ID?</h6>
-        <p class="text-muted small">
-          Your Application ID was sent to your registered mobile number via SMS
-          after successful submission.
-        </p>
-        <a class="btn btn-outline-secondary" routerLink="/support" fragment="faq">
-          Need Help?
-        </a>
+      <div class="help-card">
+        <i class="bi bi-question-circle"></i>
+        <div>
+          <div class="fw-semibold">Can't find an application?</div>
+          <p class="text-muted-2 small mb-2">
+            Your application number is sent by SMS to your registered mobile number after submission.
+            Applications that are saved but not yet paid are on your dashboard.
+          </p>
+          <a class="btn btn-outline-secondary btn-sm" routerLink="/support" fragment="faq">Need Help?</a>
+        </div>
       </div>
-
-    </div>
+    </ng-container>
   </div>
-
 </div>

@@ -26,9 +26,12 @@
     </div>
 
     <div class="topbar-right">
-      <div class="user-info">
-        <div class="name">{{ userFullName }}</div>
-        <small class="email">{{ userEmailID }}</small>
+      <div class="user-chip">
+        <span class="avatar" aria-hidden="true">{{ initials }}</span>
+        <div class="user-info">
+          <div class="name">{{ userFullName }}</div>
+          <small class="email" *ngIf="userEmailID">{{ userEmailID }}</small>
+        </div>
       </div>
     </div>
   </header>
@@ -182,13 +185,15 @@
           <span>New Application</span>
         </a>
 
+        <a class="menu-item" routerLink="/trader/renew-license" routerLinkActive="active">
+          <i class="bi bi-arrow-repeat"></i>
+          <span>Renew License</span>
+        </a>
+
         <a class="menu-item" routerLink="/trader/track-application" routerLinkActive="active">
           <i class="bi bi-geo-alt"></i>
           <span>Track Application</span>
         </a>
-
-        <!-- Renew License / Renewal Status are hidden until the backend provides a renewal API
-             (the /trader/renew-license and /trader/renewal-status routes explain this). -->
 
         <a class="menu-item" routerLink="/support">
           <i class="bi bi-question-circle"></i>

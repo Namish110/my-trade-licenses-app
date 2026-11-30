@@ -102,4 +102,32 @@ describe('TraderLicenses', () => {
     expect(component.loadFailed).toBe(true);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('could not be loaded');
   });
+
+  it("shows licence validity, renewal alerts and the Renew quick action from the trader's own data", async () => {
+    http.expectOne('/api/api/trade-licence/user/7/applications').flush({
+      userId: 7, fullName: 'X', mobileNumber: '', emailId: '', applications: [],
+    });
+    http.expectOne('/api/api/licence-renewal/mine').flush({
+      renewalEnabled: true, today: '2026-11-30',
+      licences: [{
+        licenceApplicationID: 2, applicationNumber: 'N2', licenceNumber: null, tradeName: 'Food Corner', applicantName: 'A',
+        address: '1, Road', validFrom: null, validUpto: '2027-03-31T00:00:00', validity: 'DueForRenewal',
+        canRenew: true, cannotRenewReason: null, minimumYears: 1, renewalFrom: '2027-04-01T00:00:00', renewal: null,
+      }],
+    });
+    await render();
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('License renewal due by 31 Mar 2027 for Food Corner');
+    expect(el.textContent).toContain('Valid Until');
+    const renewLinks = Array.from(el.querySelectorAll('a')).filter((a) => a.getAttribute('href') === '/trader/renew-license');
+    expect(renewLinks.length).toBeGreaterThanOrEqual(2); // quick action + alert / card
+  });
+
+  it('opens legacy applications listed by their submitted id through the submitted view', () => {
+    http.match(() => true);
+    const navigate = vi.spyOn((component as any).router, 'navigate').mockResolvedValue(true);
+    component.openApplication(app({ licenceApplicationID: 55, isSubmittedId: true }) as any);
+    expect(navigate).toHaveBeenCalledWith(['trader/view-licenses-application', 55], { queryParams: { submitted: 1 } });
+  });
 });

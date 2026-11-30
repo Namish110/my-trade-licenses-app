@@ -142,4 +142,76 @@ describe('NewLicenses', () => {
     expect(text).toContain('Easebuzz');
     expect(text).not.toContain('Rate: --');
   });
+
+  describe('renewal mode', () => {
+    const renewal = {
+      draftLicenceApplicationID: 9001, sourceLicenceApplicationID: 501, sourceApplicationNumber: 'N2501',
+      licenceNumber: 'GBA/TL/501', tradeName: 'Corner Bakery', tradeTypeID: 1,
+      validUpto: '2025-03-31T00:00:00', renewalFrom: '2025-04-01T00:00:00', renewalTo: '2027-03-31T00:00:00',
+      years: 2, minimumYears: 2, provisionalValidityDays: 90, locationLocked: true,
+    };
+
+    it('charges the same licence fee for each year renewed', () => {
+      component.renewal = renewal;
+      component.tradeGrid = [{ major: '', majorID: 1, minor: '', minorID: 1, sub: '', tradeSubID: 1, rate: 1200 }] as any;
+      component.powerHP = 2;
+      component.generatorHP = 0;
+      component.calculateFee();
+      expect(component.perYearFee).toBe(1200 + 200 + 500);
+      expect(component.licenseFee).toBe((1200 + 200 + 500) * 2);
+    });
+
+    it('keeps the licensed trades and sends the renewal years', () => {
+      component.renewal = renewal;
+      component.tradeGrid = [{ major: '', majorID: 1, minor: '', minorID: 1, sub: '', tradeSubID: 1, rate: 1200 }] as any;
+      component.addTrade();
+      component.removeTrade(0);
+      expect(component.tradeGrid.length).toBe(1);
+      expect((component as any).buildDraftPayloadForUpdate().noOfYearsApplied).toBe(2);
+    });
+
+    it('shows the licence identity read-only and does not ask for a commencement date', async () => {
+      component.renewal = renewal;
+      fixture.componentRef.changeDetectorRef.markForCheck(); // zoneless: redraw after the state change
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.textContent).toContain('Trade License Renewal');
+      expect(el.textContent).toContain('Renewing Corner Bakery');
+      expect((el.querySelector('#tradeName') as HTMLInputElement).readOnly).toBe(true);
+      expect((el.querySelector('#applicationName') as HTMLInputElement).readOnly).toBe(true);
+      expect((el.querySelector('#doorNo') as HTMLInputElement).readOnly).toBe(true);
+      expect(el.textContent).not.toContain('Proposed Commencement');
+    });
+
+    it('lets the Fee step continue without a commencement date', async () => {
+      component.renewal = renewal;
+      component.currentStep = 3;
+      component.commencementDate = '';
+      component.selectedZoneClassification = { zonalClassificationID: 1 } as any;
+      component.tradeGrid = [{ major: '', majorID: 1, minor: '', minorID: 1, sub: '', tradeSubID: 1, rate: 100 }] as any;
+      component.calculateFee();
+      (component as any).getCurrentDraftApplicationId = () => 9001;
+      (component as any).saveDraft = async () => 9001;
+      (component as any).updateExistingDraft = async () => 9001;
+      await component.nextStep();
+      expect(component.currentStep).toBe(4);
+    });
+
+    it('does not let the declared load drop below the licence\'s recorded load', () => {
+      component.renewal = { ...renewal, minimumPowerHP: 10, minimumGeneratorHP: 0 };
+      component.tradeGrid = [{ major: '', majorID: 1, minor: '', minorID: 1, sub: '', tradeSubID: 1, rate: 100 }] as any;
+      component.powerHP = 2;
+      component.calculateFee();
+      expect(component.powerHP).toBe(10);
+      expect(component.licenseFee).toBe((100 + 1000 + 500) * 2);
+    });
+
+    it('a new application is not a renewal', () => {
+      expect(component.isRenewal).toBe(false);
+      component.tradeGrid = [{ major: '', majorID: 1, minor: '', minorID: 1, sub: '', tradeSubID: 1, rate: 100 }] as any;
+      component.calculateFee();
+      expect(component.licenseFee).toBe(600);
+    });
+  });
 });

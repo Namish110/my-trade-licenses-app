@@ -40,7 +40,10 @@ export class ViewLicensesApplication {
       return;
     }
 
-    this.viewService.getApplication(id).subscribe({
+    // ?submitted=1: the id is a submitted (Licence_Application) id - legacy applications without a draft
+    const submitted = this.route.snapshot.queryParamMap.get('submitted') === '1';
+    const request = submitted ? this.viewService.getSubmittedApplication(id) : this.viewService.getApplication(id);
+    request.subscribe({
       next: (res) => {
         this.view = res;
         const lat = Number(res?.geo?.Latitude);

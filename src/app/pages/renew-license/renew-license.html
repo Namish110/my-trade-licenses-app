@@ -1,29 +1,192 @@
-<div class="container page-content">
-  <div class="card form-card">
-    <div class="card-body">
-      <h6 class="section-title">Renew Trade License</h6>
-
-      <!-- No renewal API exists yet: do not show sample licence data or a payment button that does nothing. -->
-      <div class="alert alert-info mb-3" role="status">
-        <i class="bi bi-info-circle"></i>
-        Online renewal of a trade licence is not available on this portal yet.
-      </div>
-
-      <p class="mb-3">
-        Your approved licences and their certificates are listed on your dashboard under
-        <strong>My Licenses</strong>.
-      </p>
-
-      <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-primary" routerLink="/trader">
-          <i class="bi bi-card-checklist"></i>
-          Go to My Licenses
-        </a>
-        <a class="btn btn-outline-secondary" routerLink="/trader/track-application">
-          <i class="bi bi-geo-alt"></i>
-          Track Application
-        </a>
-      </div>
+<section class="renew-page">
+  <header class="page-header">
+    <div>
+      <h2>Renew License</h2>
+      <p>Your approved licences, when they expire, and the status of each renewal.</p>
     </div>
-  </div>
-</div>
+    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="load()" [disabled]="loading">
+      <i class="bi bi-arrow-clockwise"></i> Refresh
+    </button>
+  </header>
+
+  @if (!loading && !loadError && !renewalEnabled) {
+    <div class="gba-alert gba-alert-info" role="status">
+      <i class="bi bi-info-circle"></i>
+      <span>Online renewal is not enabled yet. Please contact the GBA office to renew your licence.</span>
+    </div>
+  }
+
+  @if (!loading && !loadError && licences.length) {
+    <div class="summary-row">
+      <div class="summary-pill"><strong>{{ licences.length }}</strong> licence{{ licences.length === 1 ? '' : 's' }}</div>
+      <div class="summary-pill warning" *ngIf="dueCount"><strong>{{ dueCount }}</strong> due for renewal</div>
+      <div class="summary-pill info" *ngIf="inProgressCount"><strong>{{ inProgressCount }}</strong> renewal{{ inProgressCount === 1 ? '' : 's' }} in progress</div>
+    </div>
+  }
+
+  @if (loading) {
+    <div class="gba-card" aria-busy="true">
+      <div class="skeleton" style="height: 18px; width: 40%"></div>
+      <div class="skeleton mt-3" style="height: 14px; width: 70%"></div>
+      <div class="skeleton mt-2" style="height: 14px; width: 55%"></div>
+    </div>
+  } @else if (loadError) {
+    <div class="gba-alert gba-alert-danger" role="alert">
+      <i class="bi bi-exclamation-octagon"></i>
+      <span>{{ loadError }} <button type="button" class="link-btn" (click)="load()">Try again</button></span>
+    </div>
+  } @else if (!licences.length) {
+    <div class="gba-card empty-state">
+      <i class="bi bi-card-checklist"></i>
+      <p class="mb-1 fw-semibold">You have no approved licences yet.</p>
+      <p class="mb-3">A licence can be renewed once it has been approved.</p>
+      <a class="btn btn-primary btn-sm" routerLink="/trader/track-application">
+        <i class="bi bi-geo-alt"></i> Track my applications
+      </a>
+    </div>
+  } @else {
+    @for (lic of licences; track lic.licenceApplicationID) {
+      <article class="gba-card licence-card" [attr.aria-label]="lic.tradeName || 'Licence'">
+        <div class="licence-head">
+          <div class="licence-title">
+            <div class="icon-tile" [class.success]="lic.validity === 'Active'"
+                 [class.warning]="lic.validity === 'DueForRenewal'" [class.danger]="lic.validity === 'Expired'">
+              <i class="bi bi-patch-check"></i>
+            </div>
+            <div>
+              <h3 class="gba-card-title">
+                {{ lic.tradeName || 'Trade licence' }}
+                <span class="chip ms-1"
+                      [class.chip-success]="lic.validity === 'Active'"
+                      [class.chip-warning]="lic.validity === 'DueForRenewal'"
+                      [class.chip-danger]="lic.validity === 'Expired'">{{ validityLabel(lic) }}</span>
+              </h3>
+              <p class="meta">
+                <span *ngIf="lic.licenceNumber">Licence No. {{ lic.licenceNumber }}</span>
+                <span *ngIf="lic.applicationNumber">Application No. {{ lic.applicationNumber }}</span>
+              </p>
+              <p class="meta" *ngIf="lic.address"><i class="bi bi-geo-alt"></i> {{ lic.address }}</p>
+            </div>
+          </div>
+          <div class="validity">
+            <span class="label">{{ lic.validity === 'Expired' ? 'Expired on' : 'Valid until' }}</span>
+            <strong>{{ lic.validUpto | date: 'dd MMM yyyy' }}</strong>
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill mt-2"
+                    [disabled]="busyId === lic.licenceApplicationID"
+                    (click)="downloadCertificate(lic.licenceApplicationID, lic.applicationNumber)">
+              <i class="bi bi-download"></i> Certificate
+            </button>
+          </div>
+        </div>
+
+        @if (lic.renewal; as r) {
+          <div class="renewal-status">
+            <div class="renewal-status-head">
+              <h4>Renewal Status</h4>
+              <span class="chip"
+                    [class.chip-success]="r.stage === 'Approved'"
+                    [class.chip-danger]="r.stage === 'Rejected'"
+                    [class.chip-warning]="r.stage === 'Draft' || r.stage === 'PaymentCompleted'"
+                    [class.chip-info]="r.stage === 'Provisional' || r.stage === 'UnderVerification'">{{ stageLabel(r.stage) }}</span>
+            </div>
+
+            <div class="renewal-grid">
+              <ol class="status-steps" aria-label="Renewal progress">
+                @for (step of steps(lic); track step.label) {
+                  <li [class]="step.state">
+                    <span class="dot" aria-hidden="true"></span>
+                    <span>
+                      {{ step.label }}
+                      <span class="visually-hidden">({{ step.state }})</span>
+                      @if (step.label === 'Renewal Initiated') {
+                        <span class="step-detail">{{ r.startedOn | date: 'dd MMM yyyy' }}</span>
+                      }
+                      @if (step.label === 'Payment Completed' && r.paidOn) {
+                        <span class="step-detail">{{ r.paidOn | date: 'dd MMM yyyy' }}<ng-container *ngIf="r.amountPaid"> · ₹ {{ r.amountPaid | number: '1.0-2' }}</ng-container></span>
+                      }
+                      @if (step.label.startsWith('Provisionally') && r.provisionalValidUntil && r.stage !== 'PaymentCompleted') {
+                        <span class="step-detail">Provisional licence valid until {{ r.provisionalValidUntil | date: 'dd MMM yyyy' }}</span>
+                      }
+                      @if (step.label === 'Final Approval' && r.finalStatusName && (r.stage === 'Approved' || r.stage === 'Rejected')) {
+                        <span class="step-detail">{{ r.finalStatusName }}</span>
+                      }
+                    </span>
+                  </li>
+                }
+              </ol>
+
+              <dl class="kv">
+                <div><dt>Renewal period</dt><dd>{{ r.renewalFrom | date: 'dd MMM yyyy' }} – {{ r.renewalTo | date: 'dd MMM yyyy' }}</dd></div>
+                <div><dt>Years</dt><dd>{{ r.years }}</dd></div>
+                <div *ngIf="r.finalApplicationNumber"><dt>Renewal application</dt><dd>{{ r.finalApplicationNumber }}</dd></div>
+              </dl>
+            </div>
+
+            <div class="actions">
+              @switch (r.stage) {
+                @case ('Draft') {
+                  <button type="button" class="btn btn-primary btn-sm" (click)="openRenewalForm(r.draftLicenceApplicationID)">
+                    <i class="bi bi-pencil-square"></i> Continue renewal &amp; pay
+                  </button>
+                  <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="busyId === r.draftLicenceApplicationID" (click)="cancelRenewal(lic)">
+                    Cancel renewal
+                  </button>
+                }
+                @case ('PaymentCompleted') {
+                  <button type="button" class="btn btn-primary btn-sm" [disabled]="busyId === r.draftLicenceApplicationID" (click)="completeSubmission(lic)">
+                    {{ busyId === r.draftLicenceApplicationID ? 'Submitting…' : 'Complete submission' }}
+                  </button>
+                  <span class="hint">Payment was received but the renewal did not reach the officers. No new payment is needed.</span>
+                }
+                @case ('Approved') {
+                  <button type="button" class="btn btn-success btn-sm" [disabled]="busyId === r.finalLicenceApplicationID"
+                          (click)="downloadCertificate(r.finalLicenceApplicationID, r.finalApplicationNumber)">
+                    <i class="bi bi-download"></i> Renewed licence
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" (click)="trackRenewal(lic)">Track</button>
+                }
+                @default {
+                  <button type="button" class="btn btn-outline-primary btn-sm" (click)="trackRenewal(lic)">
+                    <i class="bi bi-geo-alt"></i> Track renewal
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" (click)="viewRenewalApplication(lic)">View application</button>
+                }
+              }
+            </div>
+          </div>
+        }
+
+        @if (lic.canRenew) {
+          <div class="renew-now">
+            <div>
+              <h4>{{ lic.validity === 'Expired' ? 'This licence has expired' : 'Renewal is due' }}</h4>
+              <p>
+                Your details are filled in from this licence; you review them, upload current documents and pay.
+                The fee is the licence fee for each year renewed. Payment issues a provisional licence for 90 days
+                while officers verify the renewal.
+              </p>
+            </div>
+            <div class="renew-controls">
+              <label [for]="'years-' + lic.licenceApplicationID">Renew for</label>
+              <select class="form-select form-select-sm" [id]="'years-' + lic.licenceApplicationID"
+                      [(ngModel)]="years[lic.licenceApplicationID]">
+                @for (y of yearOptions(lic); track y) {
+                  <option [ngValue]="y">{{ y }} year{{ y > 1 ? 's' : '' }}</option>
+                }
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="busyId === lic.licenceApplicationID" (click)="startRenewal(lic)">
+                <i class="bi bi-arrow-repeat"></i>
+                {{ busyId === lic.licenceApplicationID ? 'Preparing…' : 'Renew now' }}
+              </button>
+            </div>
+            <p class="hint mb-0" *ngIf="lic.minimumYears > 1">
+              This licence lapsed in an earlier year, so it must be renewed for at least {{ lic.minimumYears }} years.
+            </p>
+          </div>
+        } @else if (lic.cannotRenewReason && !lic.renewal) {
+          <p class="hint mt-3 mb-0"><i class="bi bi-info-circle"></i> {{ lic.cannotRenewReason }}</p>
+        }
+      </article>
+    }
+  }
+</section>

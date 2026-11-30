@@ -28,6 +28,7 @@ import { LoaderService } from '../../shared/components/loader/loader.service';
 import { TradeLicenceStateService } from '../../shared/services/trade-licenses-service';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { LICENCE_DOCUMENTS, LicenceDocumentDefinition } from '../../core/config/licence-documents.config';
+import { RenewalDraftContext, RenewLicensesService } from '../renew-license/renew-licenses.service';
 
 
 /* =========================
@@ -161,7 +162,70 @@ selectedRectangle!: google.maps.Rectangle;
    private notificationservice: NotificationService,
    private loaderservice: LoaderService,
    private tradeLicenceStateService: TradeLicenceStateService,
-   private cdr: ChangeDetectorRef) {}
+   private cdr: ChangeDetectorRef,
+   private renewLicensesService: RenewLicensesService) {}
+
+  /* =========================
+     RENEWAL MODE
+     A renewal is a draft the server copied from the trader's approved licence (see
+     LicenceRenewalController). The form re-opens it like any draft; the licence identity
+     (applicant, trade name, trade type, trades, premises address, ward) is shown read-only and
+     the API keeps the saved values whatever is sent. Fee = the same fee for each year renewed.
+  ========================= */
+  renewal: RenewalDraftContext | null = null;
+
+  get isRenewal(): boolean {
+    return !!this.renewal;
+  }
+
+  /** Years the fee is charged for (1 for a new licence). */
+  get feeYears(): number {
+    return this.renewal?.years ?? 1;
+  }
+
+  /** Fee for one year: trades + power + OC fee (the New Licence rule). */
+  perYearFee = 0;
+
+  /** Ward taken from the licence: not changed in a renewal (an unmapped ward is chosen by the trader). */
+  get locationLocked(): boolean {
+    return !!this.renewal?.locationLocked;
+  }
+
+  private async loadRenewalContext(draftId: number): Promise<void> {
+    try {
+      this.renewal = await firstValueFrom(this.renewLicensesService.getRenewalDraft(draftId));
+      this.tradeLicenseApplications.noOfYearsApplied = this.renewal.years;
+      this.tradeLicenseApplications.licenceFromDate = new Date(this.renewal.renewalFrom);
+      this.tradeLicenseApplications.licenceToDate = new Date(this.renewal.renewalTo);
+    } catch {
+      this.renewal = null;
+    }
+    this.calculateFee();
+  }
+
+  /** Leave the renewal (it stays saved under Renew License) and open an empty New Application. */
+  startNewApplicationInstead(): void {
+    localStorage.removeItem('draftLicenceApplicationId');
+    this.renewal = null;
+    this.tradeLicenseApplicationDetails = initializeApplicationDetails();
+    this.tradeLicenseApplications = initializeTradeApplication();
+    this.tradeLicenseApplications.licenceFromDate = new Date(this.applicationDate);
+    this.tradeGrid = [];
+    this.savedDocuments = {};
+    this.otherDocuments = [];
+    this.selectedTradeType = null;
+    this.selectedCorporation = null;
+    this.selectedGbaZone = null;
+    this.selectedGbaWard = null;
+    this.selectedZoneClassification = null;
+    this.commencementDate = '';
+    this.powerHP = 0;
+    this.generatorHP = 0;
+    this.calculateFee();
+    this.currentStep = 1;
+    this.notificationservice.show('Your renewal is saved under Renew License. Starting a new application.', 'info');
+    this.cdr.detectChanges();
+  }
 
   private debugLog(message: string, data?: any): void {
     if (data !== undefined) {
@@ -329,7 +393,12 @@ autoDetectCurrentLocation() {
         rows: [
           ['Application No.', v(a.newApplicationNumber)],
           ['Date of Application', this.formatDisplayDate(this.applicationDate)],
-          ['Proposed Commencement', this.formatDisplayDate(this.commencementDate)],
+          ...(this.renewal
+            ? ([
+                ['Licence Renewed', v(this.renewal.licenceNumber || this.renewal.sourceApplicationNumber)],
+                ['Renewal Period', `${this.formatDisplayDate(this.renewal.renewalFrom)} to ${this.formatDisplayDate(this.renewal.renewalTo)} (${this.renewal.years} year${this.renewal.years > 1 ? 's' : ''})`],
+              ] as [string, string][])
+            : ([['Proposed Commencement', this.formatDisplayDate(this.commencementDate)]] as [string, string][])),
           ['Zone Classification', v(this.selectedZoneClassification?.zonalClassificationName)],
           ['Parking Provided', this.parkingProvided ? (this.parkingProvided === 'yes' ? 'Yes' : 'No') : '-'],
         ],
@@ -367,7 +436,7 @@ autoDetectCurrentLocation() {
       this.selectedCorporation ? `Bengaluru ${this.selectedCorporation.corporationName} City Corporation` : 'Trade Licence',
       pageWidth / 2, 22, { align: 'center' });
     doc.setFontSize(11);
-    doc.text('New Trade Licence – Application Form', pageWidth / 2, 29, { align: 'center' });
+    doc.text(this.isRenewal ? 'Trade Licence Renewal – Application Form' : 'New Trade Licence – Application Form', pageWidth / 2, 29, { align: 'center' });
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.text(`Generated on ${new Date().toLocaleString('en-GB')}`, pageWidth - 14, 35, { align: 'right' });
@@ -427,6 +496,7 @@ autoDetectCurrentLocation() {
         ['Trade Fee', String(this.totalAmount)],
         ['Power Fee', String(this.powerFee)],
         ['OC Exempted Fee', String(this.ocExemptedFee)],
+        ...(this.isRenewal ? [['Fee per year x Years renewed', `${this.perYearFee} x ${this.feeYears}`]] : []),
       ],
       foot: [['Total Payable', String(this.licenseFee)]],
       theme: 'grid',
@@ -496,7 +566,7 @@ autoDetectCurrentLocation() {
       jathaStatus: this.tradeLicenseApplications.jathaStatus || '',
       docsSubmitted: !!this.tradeLicenseApplications.docsSubmitted,
       challanNo: this.tradeLicenseApplications.challanNo || '',
-      noOfYearsApplied: this.tradeLicenseApplications.noOfYearsApplied || 0,
+      noOfYearsApplied: this.renewal?.years ?? (this.tradeLicenseApplications.noOfYearsApplied || 0),
       // Stored with the draft so the API can recompute the payable amount (power fee)
       powerHP: Number(this.powerHP) || 0,
       generatorHP: Number(this.generatorHP) || 0,
@@ -713,8 +783,8 @@ autoDetectCurrentLocation() {
         return;
       }
 
-      // Proposed Commencement
-      if(!this.commencementDate){
+      // Proposed Commencement (a renewal continues the licence: its period is fixed instead)
+      if(!this.isRenewal && !this.commencementDate){
         this.notificationservice.show('Please select Proposed Conmmencement', 'warning');
         return;
       }
@@ -926,6 +996,10 @@ autoDetectCurrentLocation() {
   }
 
   addTrade() {
+    if (this.isRenewal) {
+      this.notificationservice.show('A renewal keeps the trades of your licence. To change trades, apply for a new licence.', 'warning');
+      return;
+    }
     this.loaderservice.show();
 
     if (!this.selectedMajor || !this.selectedMinor || !this.selectedSub) {
@@ -983,6 +1057,7 @@ autoDetectCurrentLocation() {
 
 
   removeTrade(index: number) {
+    if (this.isRenewal) return;
     this.tradeGrid.splice(index, 1);
     this.calculateFee();
   }
@@ -997,8 +1072,15 @@ autoDetectCurrentLocation() {
   readonly ocExemptedFee = 500;
 
   calculateFee() {
+    if (this.renewal) {
+      // Same floor the API applies: never less than the load recorded on the licence
+      this.powerHP = Math.max(Number(this.powerHP) || 0, this.renewal.minimumPowerHP ?? 0);
+      this.generatorHP = Math.max(Number(this.generatorHP) || 0, this.renewal.minimumGeneratorHP ?? 0);
+    }
     this.powerFee = Math.max(this.powerHP, this.generatorHP) * 100;
-    this.licenseFee = this.totalAmount + this.powerFee + this.ocExemptedFee;
+    this.perYearFee = this.totalAmount + this.powerFee + this.ocExemptedFee;
+    // Renewal: the same fee for each year renewed (the API recomputes and checks this amount)
+    this.licenseFee = Math.round(this.perYearFee * this.feeYears * 100) / 100;
   }
 
   /* =========================
@@ -1771,9 +1853,16 @@ fetchRoadWidth(lng: number, lat: number) {
       await this.ensureDraftMastersLoaded();
       this.applySelectionsFromDraft();
 
+      this.renewal = null;
+      if (String(app.licenseType ?? '').trim().toUpperCase() === 'RENEWAL') {
+        await this.loadRenewalContext(draftId);
+      }
+
       this.currentStep = 1;
       this.notificationservice.show(
-        'Your saved application is restored. Check each step and continue (OTP must be verified again).',
+        this.isRenewal
+          ? 'Your licence details are filled in. Review each step, update your contact details and documents, then pay the renewal fee (OTP must be verified).'
+          : 'Your saved application is restored. Check each step and continue (OTP must be verified again).',
         'success'
       );
     } catch (err) {
@@ -2146,7 +2235,7 @@ fetchRoadWidth(lng: number, lat: number) {
       .filter((id: number) => id > 0);
 
     for (const id of oldTradeIds) {
-      await firstValueFrom(this.newLicensesService.deleteTempTradeDetail(id));
+      await firstValueFrom(this.newLicensesService.deleteTempTradeDetail(id, licenceApplicationID));
     }
     await this.saveTradeDetailsTemp(licenceApplicationID);
 
