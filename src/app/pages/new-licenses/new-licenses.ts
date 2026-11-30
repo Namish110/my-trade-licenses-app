@@ -1798,17 +1798,24 @@ fetchRoadWidth(lng: number, lat: number) {
           ? commencement.toISOString().substring(0, 10)
           : '';
 
-      // Trades
+      // Trades — deduplicate by tradeSubID (Trade_SubCategory has multiple rows per tradeSubID)
       const trades: any[] = full?.tradeDetails ?? full?.TradeDetails ?? [];
-      this.tradeGrid = trades.map(t => ({
-        major: t.tradeMajorName ?? '',
-        majorID: Number(t.tradeMajorID ?? 0),
-        minor: t.tradeMinorName ?? '',
-        minorID: Number(t.tradeMinorID ?? 0),
-        sub: t.tradeSubName ?? '',
-        tradeSubID: Number(t.tradeSubID),
-        rate: Number(t.tradeFee ?? 0),
-      }));
+      const seen = new Set<number>();
+      this.tradeGrid = trades
+        .map(t => ({
+          major: t.tradeMajorName ?? '',
+          majorID: Number(t.tradeMajorID ?? 0),
+          minor: t.tradeMinorName ?? '',
+          minorID: Number(t.tradeMinorID ?? 0),
+          sub: t.tradeSubName ?? '',
+          tradeSubID: Number(t.tradeSubID),
+          rate: Number(t.tradeFee ?? 0),
+        }))
+        .filter(t => {
+          if (seen.has(t.tradeSubID)) return false;
+          seen.add(t.tradeSubID);
+          return true;
+        });
       // Declared HP saved with the draft (absent for drafts saved before it was stored)
       const power = full?.powerDetails ?? full?.PowerDetails;
       if (power) {
@@ -2230,9 +2237,11 @@ fetchRoadWidth(lng: number, lat: number) {
 
     // Replace trades: delete previously saved rows first, then insert the current grid
     const before: any = await firstValueFrom(this.newLicensesService.getDraftFullDetails(licenceApplicationID));
-    const oldTradeIds: number[] = (before?.tradeDetails ?? before?.TradeDetails ?? [])
-      .map((t: any) => Number(t.licenceTradeDetailsID ?? t.LicenceTradeDetailsID))
-      .filter((id: number) => id > 0);
+    const oldTradeIds: number[] = Array.from(new Set<number>(
+      (before?.tradeDetails ?? before?.TradeDetails ?? [])
+        .map((t: any) => Number(t.licenceTradeDetailsID ?? t.LicenceTradeDetailsID))
+        .filter((id: number) => id > 0)
+    ));
 
     for (const id of oldTradeIds) {
       await firstValueFrom(this.newLicensesService.deleteTempTradeDetail(id, licenceApplicationID));

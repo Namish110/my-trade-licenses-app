@@ -192,6 +192,30 @@
         <ng-template #noPayments>
           <p class="text-muted mb-0">No payment made yet.</p>
         </ng-template>
+
+        <!-- Gateway status check -->
+        <div class="mt-3 border-top pt-3" *ngIf="view.payments.length">
+          <button class="btn btn-sm btn-outline-primary" [disabled]="paymentStatusLoading" (click)="checkPaymentStatus()">
+            {{ paymentStatusLoading ? 'Checking...' : 'Verify Payment with Gateway' }}
+          </button>
+          <div class="mt-2" *ngIf="paymentStatusResult">
+            <div *ngIf="paymentStatusResult.error" class="text-danger small">{{ paymentStatusResult.error }}</div>
+            <div *ngIf="!paymentStatusResult.error" class="row g-2">
+              <div class="col-auto">
+                <small class="text-muted">Gateway Status:</small>
+                <span class="badge ms-1" [ngClass]="{
+                  'bg-success': (paymentStatusResult.GatewayStatus || paymentStatusResult.gatewayStatus) === 'success',
+                  'bg-danger': (paymentStatusResult.GatewayStatus || paymentStatusResult.gatewayStatus) === 'failure',
+                  'bg-warning text-dark': (paymentStatusResult.GatewayStatus || paymentStatusResult.gatewayStatus) !== 'success' && (paymentStatusResult.GatewayStatus || paymentStatusResult.gatewayStatus) !== 'failure'
+                }">{{ paymentStatusResult.GatewayStatus || paymentStatusResult.gatewayStatus }}</span>
+              </div>
+              <div class="col-auto">
+                <small class="text-muted">Txn:</small>
+                <span class="ms-1 small">{{ paymentStatusResult.TxnId || paymentStatusResult.txnId }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 

@@ -29,6 +29,52 @@
       </div>
     </div>
 
+    <!-- Payment Status Check -->
+    <div class="card section-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        Payment Gateway Status
+        <button class="btn btn-sm btn-outline-primary" [disabled]="paymentStatusLoading" (click)="checkPaymentStatus()">
+          {{ paymentStatusLoading ? 'Checking...' : 'Check Payment Status' }}
+        </button>
+      </div>
+      <div class="card-body" *ngIf="paymentStatus">
+        <div *ngIf="paymentStatus.Error" class="text-danger">{{ paymentStatus.Error }}</div>
+        <div *ngIf="!paymentStatus.Error" class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label fw-bold">Transaction ID</label>
+            <p class="mb-0">{{ paymentStatus.TxnId || paymentStatus.txnId }}</p>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-bold">Local Status</label>
+            <p class="mb-0">
+              <span class="badge" [ngClass]="{
+                'bg-success': (paymentStatus.LocalStatus || paymentStatus.localStatus) === 'SUCCESS',
+                'bg-danger': (paymentStatus.LocalStatus || paymentStatus.localStatus) === 'FAILURE',
+                'bg-warning text-dark': (paymentStatus.LocalStatus || paymentStatus.localStatus) !== 'SUCCESS' && (paymentStatus.LocalStatus || paymentStatus.localStatus) !== 'FAILURE'
+              }">{{ paymentStatus.LocalStatus || paymentStatus.localStatus }}</span>
+            </p>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-bold">Gateway Status</label>
+            <p class="mb-0">
+              <span class="badge" [ngClass]="{
+                'bg-success': (paymentStatus.GatewayStatus || paymentStatus.gatewayStatus) === 'success',
+                'bg-danger': (paymentStatus.GatewayStatus || paymentStatus.gatewayStatus) === 'failure',
+                'bg-warning text-dark': (paymentStatus.GatewayStatus || paymentStatus.gatewayStatus) !== 'success' && (paymentStatus.GatewayStatus || paymentStatus.gatewayStatus) !== 'failure'
+              }">{{ paymentStatus.GatewayStatus || paymentStatus.gatewayStatus }}</span>
+            </p>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-bold">Amount</label>
+            <p class="mb-0">{{ paymentStatus.Amount || paymentStatus.amount | currency:'INR' }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="card-body text-muted" *ngIf="!paymentStatus && !paymentStatusLoading">
+        Click "Check Payment Status" to verify payment with the gateway.
+      </div>
+    </div>
+
     <!-- Full details (read-only): applicant, address, GBA ward, trades, payments, progress -->
     <app-application-full-details [licenceApplicationId]="details.licenceApplicationID"></app-application-full-details>
 

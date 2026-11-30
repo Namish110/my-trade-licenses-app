@@ -418,6 +418,29 @@ export class AdminLicenceApplicationDetails implements OnInit, OnDestroy {
     return this.canForwardToSenior;
   }
 
+  // ─── Payment Status Check ───────────────────────────
+  paymentStatus: any = null;
+  paymentStatusLoading = false;
+
+  checkPaymentStatus(): void {
+    const id = this.details?.licenceApplicationID;
+    if (!id) return;
+    this.paymentStatusLoading = true;
+    this.paymentStatus = null;
+    this.http.get<any>(`/api/api/payment/check-status/${id}`).subscribe({
+      next: (res) => {
+        this.paymentStatus = res;
+        this.paymentStatusLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.paymentStatusLoading = false;
+        this.paymentStatus = { Error: err?.error?.Message || 'Unable to check payment status' };
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
   // ─── GBA Location Mapping ───────────────────────────
   loadGbaLocation(tradeLicenceId: number): void {
     this.gbaLoading = true;
