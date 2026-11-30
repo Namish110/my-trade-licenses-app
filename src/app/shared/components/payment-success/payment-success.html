@@ -20,7 +20,7 @@
 <!-- ─── Success State ─── -->
 <div *ngIf="!isLoading && !decryptError" class="payment-container success">
 
-  <div class="alert alert-success fw-bold text-center">
+  <div *ngIf="submissionComplete" class="alert alert-success fw-bold text-center">
     ✔ APPLICATION SUBMITTED SUCCESSFULLY
   </div>
 

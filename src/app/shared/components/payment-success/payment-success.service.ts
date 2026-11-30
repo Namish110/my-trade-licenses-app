@@ -41,4 +41,10 @@ export class PaymentSuccessService {
       `${this.baseUrl}/licence-application/${licenceApplicationID}`
     );
   }
+
+  checkPaymentStatus(licenceApplicationId: number): Observable<any> {
+    return this.http.get<any>(
+      `${this.baseUrl}/payment/check-status/${licenceApplicationId}`
+    );
+  }
 }

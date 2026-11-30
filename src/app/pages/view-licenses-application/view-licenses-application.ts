@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { GoogleMapsModule } from '@angular/google-maps';
+import { HttpClient } from '@angular/common/http';
 import { ApplicationView, ViewLicensesApplicationService } from './view-licenses-application.service';
 import { NotificationService } from '../../shared/components/notification/notification.service';
 import { acknowledgementBlocker } from '../../shared/utils/gba-document.mapper';
@@ -28,7 +29,8 @@ export class ViewLicensesApplication {
     private route: ActivatedRoute,
     private viewService: ViewLicensesApplicationService,
     private notificationService: NotificationService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private http: HttpClient
   ) {}
 
   ngOnInit(): void {
@@ -146,6 +148,28 @@ export class ViewLicensesApplication {
     if (s === 'SUCCESS') return 'bg-success';
     if (s === 'INITIATED' || s === 'PENDING') return 'bg-warning text-dark';
     return 'bg-danger';
+  }
+
+  paymentStatusResult: any = null;
+  paymentStatusLoading = false;
+
+  checkPaymentStatus(): void {
+    const id = Number(this.licenceApplicationId);
+    if (!id) return;
+    this.paymentStatusLoading = true;
+    this.paymentStatusResult = null;
+    this.http.get<any>(`/api/api/payment/check-status/${id}`).subscribe({
+      next: (res) => {
+        this.paymentStatusResult = res;
+        this.paymentStatusLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.paymentStatusLoading = false;
+        this.paymentStatusResult = { error: err?.error?.Message || err?.error?.message || 'Unable to check payment status' };
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   openDocument(doc: { ApplicationDocumentID: number; documentName: string }): void {
