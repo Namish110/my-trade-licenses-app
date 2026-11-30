@@ -80,14 +80,14 @@
       </div>
 
       <!-- My Licenses (approved applications) -->
-      <h5 class="section-title">My Licenses</h5>
+      <h5 class="section-title" id="my-licences">My Licenses <span class="section-count">{{ approvedLicences.length }}</span></h5>
 
       <p class="muted" *ngIf="loading">Loading your licences…</p>
       <p class="muted" *ngIf="!loading && !loadFailed && !approvedLicences.length">
         You have no approved licences yet.
       </p>
 
-      <div class="license-card" *ngFor="let lic of approvedLicences">
+      <div class="license-card" *ngFor="let lic of visibleLicences">
         <div class="license-left">
           <h6>
             {{ lic.tradeName || '—' }}
@@ -109,19 +109,15 @@
         </div>
       </div>
 
-      <div class="section-header">
-        <h5>My Applications</h5>
-        <a
-          class="view-all"
-          *ngIf="allLicensesApplications.length > 1"
-          href="#"
-          role="button"
-          (click)="$event.preventDefault(); showAll = !showAll"
-        >
-          {{ showAll ? 'View Less' : 'View All' }}
-        </a>
-      </div>
+      <nav class="section-pagination" *ngIf="approvedLicences.length > pageSize" aria-label="Licence pages">
+        <span>Page {{ licencePage }} of {{ licencePageCount }}</span>
+        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="licencePage === 1" (click)="licencePage = licencePage - 1">Previous</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="licencePage === licencePageCount" (click)="licencePage = licencePage + 1">Next</button>
+      </nav>
 
+      <div class="section-header">
+        <h5>My Applications <span class="section-count">{{ allLicensesApplications.length }}</span></h5>
+      </div>
       <p class="muted" *ngIf="loading">Loading your applications…</p>
       <div class="alert alert-warning" *ngIf="!loading && loadFailed">
         Your applications could not be loaded.
@@ -135,10 +131,7 @@
       <!-- LICENSE CARD -->
       <div
         class="license-card"
-        *ngFor="
-          let app of allLicensesApplications
-            | slice: 0 : (showAll ? allLicensesApplications.length : 1)
-        "
+        *ngFor="let app of visibleApplications"
       >
         <div class="license-left">
           <h6>
@@ -201,4 +194,8 @@
           <small>{{ getProgress(app.applicationStatus) }}%</small>
         </div>
       </div>
-    </main>
+      <nav class="section-pagination" *ngIf="allLicensesApplications.length > pageSize" aria-label="Application pages">
+        <span>Page {{ applicationPage }} of {{ applicationPageCount }}</span>
+        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="applicationPage === 1" (click)="applicationPage = applicationPage - 1">Previous</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="applicationPage === applicationPageCount" (click)="applicationPage = applicationPage + 1">Next</button>
+      </nav>    </main>

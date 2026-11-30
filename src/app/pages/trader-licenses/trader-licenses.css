@@ -322,3 +322,20 @@
     font-size: 15px;
   }
 }
+
+.section-count {
+  color: #64748b;
+  font-size: 0.8em;
+  font-weight: 500;
+}
+
+.section-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  color: #64748b;
+  font-size: 14px;
+}

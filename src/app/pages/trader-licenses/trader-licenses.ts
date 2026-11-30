@@ -42,7 +42,27 @@ export class TraderLicenses {
   // totalRecords = 0;
   pendingPaymentApplication: TradeLicenseApplication[] = [];
   allLicensesApplications : LicenceApplicationDetails[] = [];
-  showAll = false;
+  readonly pageSize = 5;
+  licencePage = 1;
+  applicationPage = 1;
+
+  get licencePageCount(): number {
+    return Math.max(1, Math.ceil(this.approvedLicences.length / this.pageSize));
+  }
+
+  get applicationPageCount(): number {
+    return Math.max(1, Math.ceil(this.allLicensesApplications.length / this.pageSize));
+  }
+
+  get visibleLicences(): LicenceApplicationDetails[] {
+    const start = (this.licencePage - 1) * this.pageSize;
+    return this.approvedLicences.slice(start, start + this.pageSize);
+  }
+
+  get visibleApplications(): LicenceApplicationDetails[] {
+    const start = (this.applicationPage - 1) * this.pageSize;
+    return this.allLicensesApplications.slice(start, start + this.pageSize);
+  }
   loading = true;
   loadFailed = false;
 
@@ -72,6 +92,8 @@ export class TraderLicenses {
       .subscribe({
         next: (res: AppliedLicensesResponse) => {
           this.allLicensesApplications = res?.applications ?? [];
+          this.licencePage = 1;
+          this.applicationPage = 1;
           this.loading = false;
           this.loaderservice.hide();
         },

@@ -82,6 +82,25 @@ describe('TraderLicenses', () => {
     expect(spy).toHaveBeenCalledWith(expect.objectContaining({ licenceApplicationID: 2 }));
   });
 
+  it('pages licences and applications independently', async () => {
+    http.expectOne('/api/api/trade-licence/user/7/applications').flush({
+      userId: 7, fullName: 'X', mobileNumber: '', emailId: '',
+      applications: Array.from({ length: 7 }, (_, i) => app({
+        licenceApplicationID: i + 1, tradeName: `Shop ${i + 1}`, applicationStatus: 'APPROVED'
+      })),
+    });
+    await render();
+
+    expect(component.visibleLicences.map(a => a.licenceApplicationID)).toEqual([1, 2, 3, 4, 5]);
+    expect(component.visibleApplications.map(a => a.licenceApplicationID)).toEqual([1, 2, 3, 4, 5]);
+    const el: HTMLElement = fixture.nativeElement;
+    const licenceNext = el.querySelector('[aria-label="Licence pages"] button:last-child') as HTMLButtonElement;
+    licenceNext.click();
+    await render();
+    expect(component.visibleLicences.map(a => a.licenceApplicationID)).toEqual([6, 7]);
+    expect(component.visibleApplications.map(a => a.licenceApplicationID)).toEqual([1, 2, 3, 4, 5]);
+    expect(licenceNext.disabled).toBe(true);
+  });
   it('shows empty states when the trader has no applications', async () => {
     http.expectOne('/api/api/trade-licence/user/7/applications').flush({
       userId: 7, fullName: 'X', mobileNumber: '', emailId: '', applications: [],
