@@ -22,10 +22,21 @@ describe('route guards', () => {
     expect(r.data?.['roles']).toEqual(roles);
   });
 
-  it.each(['dashboard', 'dashboard-layout', 'renewal-status', 'approver-renewal-list', 'business-owner', 'license-registration'])(
+  it.each(['dashboard', 'dashboard-layout', 'approver-renewal-list', 'business-owner', 'license-registration'])(
     '%s requires login', (path) => {
       expect(byPath(path).canActivate).toContain(AuthGuard);
     });
+
+  it.each(['renewal-status'])('old "%s" link redirects to the guarded Renew License page', (path) => {
+    expect(byPath(path).redirectTo).toBe('/trader/renew-license');
+  });
+
+  it('the trader portal has no separate Renewal Status page any more', () => {
+    const trader = routes.find((r) => r.path === 'trader')!;
+    const child = trader.children!.find((c) => c.path === 'renewal-status')!;
+    expect(child.component).toBeUndefined();
+    expect(child.redirectTo).toBe('renew-license');
+  });
 
   it.each(['', 'login', 'create-account', 'forgot-password', 'support', 'track-application'])(
     'public page "%s" stays reachable without login', (path) => {

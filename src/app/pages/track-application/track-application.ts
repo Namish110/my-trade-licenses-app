@@ -1,9 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
-import { finalize } from 'rxjs/operators';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, finalize } from 'rxjs/operators';
 import { TokenService } from '../../core/services/token.service';
+import { normalizeRole } from '../../core/utils/role-home';
 import {
   LicenceApplicationByLoginItem,
   LicenceApplicationByLoginResponse,
@@ -26,7 +29,6 @@ interface TrackTimelineStep {
 interface TrackApplicationData {
   id: string;
   tradeName: string;
-  type: string;
   applicantName: string;
   submittedOn: string;
   address: string;
@@ -34,15 +36,28 @@ interface TrackApplicationData {
   timeline: TrackTimelineStep[];
 }
 
+/**
+ * Track Application: the signed-in trader's own applications (the API scopes the list to the login
+ * token), with search, paging and each application's processing history.
+ */
 @Component({
   selector: 'app-track-application',
   imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './track-application.html',
   styleUrls: ['./track-application.css'],
 })
-export class TrackApplication {
+export class TrackApplication implements OnInit {
+  private readonly tokenservice = inject(TokenService);
+  private readonly trackApplicationService = inject(TrackApplicationService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  /** Opened inside the trader portal (sidebar layout) rather than the public page. */
   isUser = false;
-  /** True when no signed-in user could be resolved (public route, no session). */
+  /** No signed-in trader: applications are listed per trader account, so ask them to sign in. */
   requiresSignIn = false;
   readonly signInQueryParams = { mode: 'user', returnUrl: '/trader/track-application' };
 
@@ -59,38 +74,36 @@ export class TrackApplication {
   totalPages = 0;
 
   applications: LicenceApplicationByLoginItem[] = [];
-  filteredApplications: LicenceApplicationByLoginItem[] = [];
   selectedApplication: LicenceApplicationByLoginItem | null = null;
 
-  constructor(
-    private tokenservice: TokenService,
-    private trackApplicationService: TrackApplicationService,
-    private notificationService: NotificationService,
-    private router: Router
-  ) {}
+  private readonly search$ = new Subject<string>();
 
-  private normalizeRole(role: string | null | undefined): string {
-    return (role ?? '').toLowerCase().replace(/[\s_-]+/g, '');
-  }
+  ngOnInit(): void {
+    const role = normalizeRole(
+      this.tokenservice.getEffectiveRole() || this.tokenservice.getUserRole() || this.tokenservice.getRole()
+    );
+    this.isUser = role === 'tradeowner' || role === 'trader';
+    // The list is the signed-in trader's own: without a trader session there is nothing to show.
+    this.requiresSignIn = !this.isUser || !this.tokenservice.getUserId();
 
-  ngOnInit() {
-    const role = this.normalizeRole(this.tokenservice.getEffectiveRole() || this.tokenservice.getUserRole() || this.tokenservice.getRole());
-    if (role === 'tradeowner' || role === 'trader') {
-      this.isUser = true;
-    }
-    this.loadUserApplications();
-  }
+    this.search$
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.pageNumber = 1;
+        this.loadApplications();
+      });
 
-  onSearch() {
-    if (this.applicationsLoading) {
+    if (this.requiresSignIn) {
       return;
     }
 
-    if (!this.applications.length) {
-      return;
-    }
+    this.applicationId = (this.route.snapshot.queryParamMap.get('search') ?? '').trim();
+    this.loadApplications();
+  }
 
-    this.filterApplications(this.applicationId.trim());
+  /** Search box: filters on the server (application no., trade name, application / licence id). */
+  onSearch(): void {
+    this.search$.next(this.applicationId.trim());
   }
 
   onSelectApplication(app: LicenceApplicationByLoginItem): void {
@@ -102,28 +115,29 @@ export class TrackApplication {
 
     this.trackApplicationService
       .getLicenceProcessTimeline(app.licenceApplicationID)
-      .pipe(finalize(() => (this.loading = false)))
+      .pipe(finalize(() => { this.loading = false; this.cdr.markForCheck(); }))
       .subscribe({
         next: (timeline) => {
-          if (this.applicationData) {
+          if (this.applicationData && this.selectedApplication === app) {
             this.applicationData.timeline = this.mapTimeline(timeline);
           }
         },
         error: () => {
-          this.searchError = 'Unable to load timeline details.';
+          this.searchError = 'Unable to load the processing history.';
         }
       });
   }
 
-  resetSearch() {
-    this.searchResult = null;
-    this.applicationId = '';
-    this.applicationData = null;
-    this.loading = false;
-    this.searchError = '';
-    this.loadError = '';
+  closeDetails(): void {
     this.selectedApplication = null;
-    this.filteredApplications = [...this.applications];
+    this.applicationData = null;
+    this.searchResult = this.applications.length ? null : 'not_found';
+  }
+
+  resetSearch(): void {
+    this.applicationId = '';
+    this.pageNumber = 1;
+    this.loadApplications();
   }
 
   changePage(page: number): void {
@@ -131,7 +145,7 @@ export class TrackApplication {
       return;
     }
     this.pageNumber = page;
-    this.loadUserApplications(this.applicationId.trim());
+    this.loadApplications();
   }
 
   get currentTimelineStep(): TrackTimelineStep | null {
@@ -146,22 +160,29 @@ export class TrackApplication {
 
   get canViewAcknowledgement(): boolean {
     if (!this.selectedApplication?.applicationNumber) return false;
-    const status = this.normalizedStatus;
+    const status = this.statusOf(this.selectedApplication);
     return status !== '' && status !== 'DRAFT' && status !== 'PAYMENT PENDING' && status !== 'SAVED';
   }
 
   get canDownloadCertificate(): boolean {
-    return this.normalizedStatus === 'APPROVED';
+    return this.statusOf(this.selectedApplication) === 'APPROVED';
   }
 
-  private get normalizedStatus(): string {
-    return (
-      this.selectedApplication?.licenceApplicationStatusName ||
-      this.selectedApplication?.currentStatusDescription ||
-      ''
-    )
-      .trim()
-      .toUpperCase();
+  /** Chip colour for a status. */
+  statusTone(app: LicenceApplicationByLoginItem | null): 'success' | 'danger' | 'warning' | 'info' {
+    const s = this.statusOf(app);
+    if (s === 'APPROVED') return 'success';
+    if (s === 'REJECTED') return 'danger';
+    if (s === 'OBJECTION' || s === 'ENTERED' || s === 'DRAFT') return 'warning';
+    return 'info';
+  }
+
+  statusLabel(app: LicenceApplicationByLoginItem): string {
+    return app.licenceApplicationStatusName || app.currentStatusDescription || '-';
+  }
+
+  private statusOf(app: LicenceApplicationByLoginItem | null): string {
+    return (app?.licenceApplicationStatusName || app?.currentStatusDescription || '').trim().toUpperCase();
   }
 
   /**
@@ -192,7 +213,7 @@ export class TrackApplication {
     this.loading = true;
     this.trackApplicationService
       .downloadGeneratedCertificate(app.licenceApplicationID)
-      .pipe(finalize(() => (this.loading = false)))
+      .pipe(finalize(() => { this.loading = false; this.cdr.markForCheck(); }))
       .subscribe({
         next: (blob) => {
           const appNo = (app.applicationNumber || app.licenceApplicationID.toString())
@@ -212,118 +233,57 @@ export class TrackApplication {
       });
   }
 
-  private loadUserApplications(searchText?: string): void {
-    const loginId = this.resolveLoginId();
-    if (!loginId) {
-      // Public /track-application opened without a session: applications are listed per signed-in
-      // trader, so ask the visitor to sign in (login returns them to the trader track page).
-      this.requiresSignIn = true;
-      return;
-    }
-    this.requiresSignIn = false;
+  loadApplications(): void {
+    if (this.requiresSignIn) return;
 
     this.applicationsLoading = true;
     this.loadError = '';
 
     this.trackApplicationService
-      .getLicenceApplicationsByLogin(loginId, this.pageNumber, this.pageSize)
-      .pipe(finalize(() => (this.applicationsLoading = false)))
+      .getMyApplications(this.pageNumber, this.pageSize, this.applicationId)
+      .pipe(finalize(() => { this.applicationsLoading = false; this.cdr.markForCheck(); }))
       .subscribe({
-      next: (response) => {
-        const normalizedResponse = this.normalizePagedResponse(response);
-        this.applications = normalizedResponse.data;
-        this.totalRecords = Number(normalizedResponse.totalRecords ?? 0);
-        this.pageNumber = Number(normalizedResponse.pageNumber ?? this.pageNumber);
-        this.pageSize = Math.max(1, Number(normalizedResponse.pageSize ?? this.pageSize));
-        this.totalPages = Math.max(1, Math.ceil(this.totalRecords / this.pageSize));
-        this.filteredApplications = [...this.applications];
+        next: (response) => {
+          const page = this.normalizePagedResponse(response);
+          this.applications = page.data;
+          this.totalRecords = Number(page.totalRecords ?? 0);
+          this.pageNumber = Number(page.pageNumber ?? this.pageNumber);
+          this.pageSize = Math.max(1, Number(page.pageSize ?? this.pageSize));
+          this.totalPages = Math.max(1, Math.ceil(this.totalRecords / this.pageSize));
 
-        try {
-          this.filterApplications(searchText ?? this.applicationId.trim());
-        } catch {
-          this.searchResult = 'not_found';
-          this.loadError = 'Unable to process applications list. Please try again.';
-          this.filteredApplications = [];
+          // keep the open application only if it is still in the list
+          if (this.selectedApplication &&
+              !this.applications.some((a) => a.licenceApplicationID === this.selectedApplication!.licenceApplicationID)) {
+            this.selectedApplication = null;
+            this.applicationData = null;
+          }
+          this.searchResult = this.applications.length ? (this.applicationData ? 'found' : null) : 'not_found';
+          if (this.applications.length === 1 && !this.selectedApplication) {
+            this.onSelectApplication(this.applications[0]);
+          }
+        },
+        error: (err) => {
+          this.applications = [];
+          this.searchResult = null;
+          this.loadError = err?.status === 403
+            ? 'Only the trader who applied can see these applications. Please sign in with your trader account.'
+            : 'Your applications could not be loaded. Please try again.';
         }
-      },
-      error: () => {
-        this.searchResult = 'not_found';
-        this.loadError = 'Unable to auto-load applications. Please check API/server and try again.';
-      }
-    });
-  }
-
-  private filterApplications(query: string): void {
-    const normalized = query.toLowerCase();
-    this.applicationData = null;
-    this.searchResult = null;
-    this.searchError = '';
-
-    this.filteredApplications = !normalized
-      ? [...this.applications]
-      : this.applications.filter((app) =>
-          this.toSearchable(app.applicationNumber).includes(normalized) ||
-          this.toSearchable(app.licenceApplicationID).includes(normalized) ||
-          this.toSearchable(app.tradeLicenceID).includes(normalized) ||
-          this.toSearchable(app.tradeName).includes(normalized)
-        );
-
-    if (this.filteredApplications.length === 0) {
-      this.searchResult = 'not_found';
-      return;
-    }
-
-    if (!normalized) {
-      if (this.filteredApplications.length === 1) {
-        this.onSelectApplication(this.filteredApplications[0]);
-      }
-      return;
-    }
-
-    if (this.filteredApplications.length === 1) {
-      this.onSelectApplication(this.filteredApplications[0]);
-    }
-  }
-
-  private resolveLoginId(): number | null {
-    const decoded = this.tokenservice.getDecodedToken() as any;
-    const candidates = [
-      this.tokenservice.getEffectiveUserId(),
-      this.tokenservice.getUserId(),
-      this.tokenservice.getTraderUserId(),
-      decoded?.userID,
-      decoded?.userId,
-      decoded?.UserID,
-      decoded?.loginID,
-      decoded?.loginId,
-      decoded?.sub
-    ];
-
-    for (const candidate of candidates) {
-      const parsed = Number(candidate);
-      if (Number.isFinite(parsed) && parsed > 0) {
-        return parsed;
-      }
-    }
-    return null;
+      });
   }
 
   private mapApplicationData(app: LicenceApplicationByLoginItem): TrackApplicationData {
-    const addressParts = [app.doorNumber, app.address1, app.address2, app.address3]
-      .filter((part) => (part || '').toString().trim().length > 0)
+    const addressParts = [app.doorNumber, app.address1, app.address2, app.address3, app.pincode]
+      .filter((part) => (part ?? '').toString().trim().length > 0)
       .map((part) => String(part).trim());
 
     return {
       id: app.applicationNumber || String(app.licenceApplicationID),
       tradeName: app.tradeName || '-',
-      type: '-',
       applicantName: app.applicantName || '-',
       submittedOn: app.applicationSubmitDate,
       address: addressParts.length ? addressParts.join(', ') : '-',
-      currentStatusLabel:
-        app.licenceApplicationStatusName ||
-        app.currentStatusDescription ||
-        '-',
+      currentStatusLabel: this.statusLabel(app),
       timeline: []
     };
   }
@@ -344,7 +304,7 @@ export class TrackApplication {
       completed: index < lastIndex,
       current: index === lastIndex,
       remarks: item.remarks || '-',
-      updatedBy: item.updatedByUser || (item.loginID ? `Login ID: ${item.loginID}` : '-')
+      updatedBy: item.updatedByUser || '-'
     }));
   }
 
@@ -356,9 +316,5 @@ export class TrackApplication {
       pageSize: Number(response?.pageSize ?? response?.['PageSize'] ?? this.pageSize),
       data: Array.isArray(data) ? (data as LicenceApplicationByLoginItem[]) : []
     };
-  }
-
-  private toSearchable(value: unknown): string {
-    return String(value ?? '').toLowerCase();
   }
 }

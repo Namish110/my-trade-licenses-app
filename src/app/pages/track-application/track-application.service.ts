@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { map, Observable, timeout } from 'rxjs';
 import { LicenceProcessTimelineItem } from '../inspection/inspection.service';
@@ -10,8 +10,11 @@ export interface LicenceApplicationByLoginItem {
   applicantName: string;
   tradeName: string;
   applicationSubmitDate: string;
+  licenceApplicationStatusID?: number | null;
   licenceApplicationStatusName: string;
   currentStatusDescription: string;
+  licenceNumber?: string | null;
+  pincode?: string | number | null;
   doorNumber?: string | null;
   address1?: string | null;
   address2?: string | null;
@@ -58,14 +61,22 @@ export class TrackApplicationService {
     return this.http.put<T>(this.buildUrl(url), body);
   }
 
-  getLicenceApplicationsByLogin(
-    loginId: number,
+  /**
+   * The signed-in trader's submitted applications. The API takes the owner from the login token
+   * (never from the request), so only the trader's own applications can be returned.
+   */
+  getMyApplications(
     pageNumber: number,
-    pageSize: number
+    pageSize: number,
+    search = ''
   ): Observable<LicenceApplicationByLoginResponse> {
-    return this.get<LicenceApplicationByLoginResponse>(
-      `/licence-application/by-login/${loginId}?pageNumber=${pageNumber}&pageSize=${pageSize}`
-    );
+    const params = new HttpParams()
+      .set('pageNumber', pageNumber)
+      .set('pageSize', pageSize)
+      .set('search', search.trim());
+    return this.http
+      .get<LicenceApplicationByLoginResponse>(this.buildUrl('/licence-application/mine'), { params })
+      .pipe(timeout(15000));
   }
 
   getLicenceProcessTimeline(licenceApplicationID: number) {

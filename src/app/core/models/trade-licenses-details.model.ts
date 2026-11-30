@@ -102,6 +102,8 @@ export interface LicenceApplicationDetails {
   tradeName: string;
   /** Paid, but never submitted to the officers (payment redirect failed) */
   awaitingSubmission?: boolean;
+  /** True when licenceApplicationID is a submitted (not draft) id: legacy applications without a draft */
+  isSubmittedId?: boolean;
   documents : Documents;
   geoLocation: GeoLocation;
 }

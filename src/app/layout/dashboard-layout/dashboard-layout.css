@@ -312,3 +312,14 @@
     padding: 12px;
   }
 }
+
+/* ================= USER CHIP ================= */
+.user-chip { display: flex; align-items: center; gap: 10px; }
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--gba-primary-50, #eff6ff); color: var(--gba-primary, #2563eb);
+  font-weight: 700; font-size: 0.85rem;
+}
+.user-info .name { font-weight: 600; color: var(--gba-ink, #111827); line-height: 1.2; }
+.user-info .email { color: var(--gba-muted, #6b7280); }

@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { TradeLicenseApplication } from '../../core/models/new-trade-licenses.model';
-import { AppliedLicensesResponse, LicenceApplicationDetails } from '../../core/models/trade-licenses-details.model';
+import { AppliedLicensesResponse } from '../../core/models/trade-licenses-details.model';
 import { Observable } from 'rxjs';
 
 @Injectable({
@@ -38,10 +37,10 @@ export class TradeLicensesService {
     );
   }
 
-  downloadGeneratedCertificate(licenceApplicationID: number): Observable<Blob> {
+  /** isDraftId: the dashboard lists draft ids (the API maps them to the submitted application). */
+  downloadGeneratedCertificate(licenceApplicationID: number, isDraftId = true): Observable<Blob> {
     return this.http.get(
-      // the dashboard lists draft ids; the API maps them to the submitted application
-      `${this.baseUrl}/licence/certificate/generated/${licenceApplicationID}/download?draft=true`,
+      `${this.baseUrl}/licence/certificate/generated/${licenceApplicationID}/download${isDraftId ? '?draft=true' : ''}`,
       {
         responseType: 'blob'
       }

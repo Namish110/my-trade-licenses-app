@@ -10,7 +10,6 @@ import { TraderLicenses } from './pages/trader-licenses/trader-licenses';
 import { NewLicenses } from './pages/new-licenses/new-licenses';
 import { ApprovingOfficer } from './pages/approving-officer/approving-officer';
 import { RenewLicense } from './pages/renew-license/renew-license';
-import { RenewalStatus } from './pages/renewal-status/renewal-status';
 import { TrackApplication } from './pages/track-application/track-application';
 import { SeniorApprovingOfficer } from './pages/senior-approving-officer/senior-approving-officer';
 import { ApprovingDashboard } from './layout/approving-dashboard/approving-dashboard';
@@ -102,7 +101,8 @@ export const routes: Routes = [
       { path: 'trader-licenses', component: TraderLicenses },
       { path: 'new-licenses', component: NewLicenses },
       { path: 'renew-license', component: RenewLicense },
-      { path: 'renewal-status', component: RenewalStatus },
+      // Renewal status is shown on Renew License (old links keep working)
+      { path: 'renewal-status', redirectTo: 'renew-license', pathMatch: 'full' },
       { path: 'track-application', component: TrackApplication },
       { path: 'view-licenses-application/:licensesApplicationId', component: ViewLicensesApplication },
       { path: 'licence-certificate/:licensesApplicationId', component: LicenceCertificate },
@@ -262,12 +262,8 @@ export const routes: Routes = [
     //   loadComponent: () => import('./pages/renew-license/renew-license')
     //     .then(m => m.RenewLicense)
     // },
-    {
-      path: 'renewal-status',
-      canActivate: [AuthGuard],
-      loadComponent: () => import('./pages/renewal-status/renewal-status')
-        .then(m => m.RenewalStatus)
-    },
+    // Renewal status is shown on the trader's Renew License page (guarded there)
+    { path: 'renewal-status', redirectTo: '/trader/renew-license', pathMatch: 'full' },
     {
       path: 'forgot-password',
       loadComponent: () => import('./pages/forgot-password/forgot-password')

@@ -1,201 +1,216 @@
-<main class="content">
-      <!-- Welcome -->
-      <h2 class="welcome-title">Welcome, {{ userName }}!</h2>
-      <p class="welcome-subtitle">
-        Here's an overview of your trade licenses and applications
-      </p>
+<section class="dashboard">
+  <!-- Welcome -->
+  <h2 class="welcome-title">Welcome, {{ userName || 'Trader' }}!</h2>
+  <p class="welcome-subtitle">Here's an overview of your trade licenses and applications</p>
 
-      <div class="inspection-modal-backdrop" *ngIf="showInspectionDisclaimer"></div>
-      <div
-        class="inspection-modal"
-        *ngIf="showInspectionDisclaimer"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="inspectionDisclaimerTitle"
-      >
-        <div class="inspection-modal-icon">
-          <i class="bi bi-shield-exclamation"></i>
-        </div>
-        <h5 id="inspectionDisclaimerTitle">MANDATORY NOTICE</h5>
-        <p class="modal-intro">
-          By submitting an application for a Trade Licence through this portal, the applicant hereby acknowledges and agrees to the following:
-        </p>
-        <ol class="disclaimer-points">
-          <li>
-            <strong>Right of Inspection:</strong>
-            The Competent Authority reserves the right to conduct inspections, including surprise inspections, at the business premises at any stage, whether during the processing of the application or after the licence has been granted.
-          </li>
-          <li>
-            <strong>Verification of Information:</strong>
-            All information and documents submitted by the applicant are subject to verification. The applicant shall be solely responsible for the accuracy, authenticity, and completeness of the details provided.
-          </li>
-          <li>
-            <strong>Violation and Misrepresentation:</strong>
-            If any false information, misrepresentation, suppression of facts, submission of forged documents, or violation of applicable laws, rules, or licence conditions is detected at any time, the Trade Licence shall be liable for immediate suspension or cancellation without prior notice.
-          </li>
-          <li>
-            <strong>Legal Action:</strong>
-            In addition to cancellation, the Authority reserves the right to initiate appropriate legal proceedings, penalties, or other actions as permitted under the relevant Act, Rules, and Government Notifications.
-          </li>
-          <li>
-            <strong>Binding Acceptance:</strong>
-            Submission of the application shall be deemed as the applicant's unconditional acceptance of all statutory provisions, inspection procedures, and regulatory requirements governing the Trade Licence.
-          </li>
-        </ol>
-        <button
-          type="button"
-          class="btn btn-warning btn-sm px-3"
-          (click)="dismissInspectionDisclaimer()"
-        >
-          I Understood
-        </button>
-      </div>
+  <!-- Mandatory inspection notice (once per session) -->
+  <div class="inspection-modal-backdrop" *ngIf="showInspectionDisclaimer"></div>
+  <div
+    class="inspection-modal"
+    *ngIf="showInspectionDisclaimer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="inspectionDisclaimerTitle"
+  >
+    <div class="inspection-modal-icon">
+      <i class="bi bi-shield-exclamation"></i>
+    </div>
+    <h5 id="inspectionDisclaimerTitle">MANDATORY NOTICE</h5>
+    <p class="modal-intro">
+      By submitting an application for a Trade Licence through this portal, the applicant hereby acknowledges and agrees to the following:
+    </p>
+    <ol class="disclaimer-points">
+      <li>
+        <strong>Right of Inspection:</strong>
+        The Competent Authority reserves the right to conduct inspections, including surprise inspections, at the business premises at any stage, whether during the processing of the application or after the licence has been granted.
+      </li>
+      <li>
+        <strong>Verification of Information:</strong>
+        All information and documents submitted by the applicant are subject to verification. The applicant shall be solely responsible for the accuracy, authenticity, and completeness of the details provided.
+      </li>
+      <li>
+        <strong>Violation and Misrepresentation:</strong>
+        If any false information, misrepresentation, suppression of facts, submission of forged documents, or violation of applicable laws, rules, or licence conditions is detected at any time, the Trade Licence shall be liable for immediate suspension or cancellation without prior notice.
+      </li>
+      <li>
+        <strong>Legal Action:</strong>
+        In addition to cancellation, the Authority reserves the right to initiate appropriate legal proceedings, penalties, or other actions as permitted under the relevant Act, Rules, and Government Notifications.
+      </li>
+      <li>
+        <strong>Binding Acceptance:</strong>
+        Submission of the application shall be deemed as the applicant's unconditional acceptance of all statutory provisions, inspection procedures, and regulatory requirements governing the Trade Licence.
+      </li>
+    </ol>
+    <button
+      type="button"
+      class="btn btn-warning btn-sm px-3"
+      (click)="dismissInspectionDisclaimer()"
+    >
+      I Understood
+    </button>
+  </div>
 
-      <!-- Quick Actions -->
-      <div class="quick-actions">
-        <div class="quick-card" routerLink="/trader/new-licenses" role="button" tabindex="0">
-          <div class="quick-icon warning">
-            <i class="bi bi-plus"></i>
-          </div>
-          <h6>Apply for New License</h6>
-          <p>Start a new trade license application</p>
-        </div>
+  <!-- Notices from your own licences and applications -->
+  @for (alert of alerts; track $index) {
+    <div class="gba-alert gba-alert-{{ alert.tone }}" role="status">
+      <i class="bi {{ alert.icon }}"></i>
+      <span>
+        {{ alert.text }}
+        @if (alert.link) {
+          <a [routerLink]="alert.link" class="ms-1">{{ alert.linkText }}</a>
+        }
+      </span>
+    </div>
+  }
 
-        <!-- Renew License card hidden: the backend has no renewal API yet (see /trader/renew-license). -->
-        <div class="quick-card" routerLink="/support" fragment="guide" role="button" tabindex="0">
-          <div class="quick-icon success">
-            <i class="bi bi-question-circle"></i>
-          </div>
-          <h6>Help &amp; Support</h6>
-          <p>User guide, required documents and FAQs</p>
-        </div>
+  <!-- Quick Actions -->
+  <div class="quick-actions">
+    <a class="quick-card" routerLink="/trader/new-licenses">
+      <div class="icon-tile warning"><i class="bi bi-plus-lg"></i></div>
+      <h6>Apply for New License</h6>
+      <p>Start a new trade license application</p>
+    </a>
+    <a class="quick-card" routerLink="/trader/renew-license">
+      <div class="icon-tile success"><i class="bi bi-arrow-repeat"></i></div>
+      <h6>Renew License</h6>
+      <p>Renew an existing trade license</p>
+    </a>
+    <a class="quick-card" routerLink="/trader/track-application">
+      <div class="icon-tile primary"><i class="bi bi-geo-alt"></i></div>
+      <h6>Track Application</h6>
+      <p>Check application status</p>
+    </a>
+  </div>
 
-        <div class="quick-card" routerLink="/trader/track-application" role="button" tabindex="0">
-          <div class="quick-icon primary">
-            <i class="bi bi-geo-alt"></i>
-          </div>
-          <h6>Track Application</h6>
-          <p>Check application status</p>
-        </div>
-      </div>
+  <!-- My Licenses -->
+  <h5 class="section-heading">My Licenses</h5>
 
-      <!-- My Licenses (approved applications) -->
-      <h5 class="section-title" id="my-licences">My Licenses <span class="section-count">{{ approvedLicences.length }}</span></h5>
-
-      <p class="muted" *ngIf="loading">Loading your licences…</p>
-      <p class="muted" *ngIf="!loading && !loadFailed && !approvedLicences.length">
-        You have no approved licences yet.
-      </p>
-
-      <div class="license-card" *ngFor="let lic of visibleLicences">
+  @if (licences !== null) {
+    @if (!currentLicences.length) {
+      <p class="muted">You have no approved licences yet.</p>
+    }
+    @for (lic of currentLicences; track lic.licenceApplicationID) {
+      <div class="gba-card license-card">
         <div class="license-left">
           <h6>
             {{ lic.tradeName || '—' }}
-            <span class="status active">{{ lic.applicationStatus }}</span>
+            <span class="chip"
+                  [class.chip-success]="lic.validity === 'Active'"
+                  [class.chip-warning]="lic.validity === 'DueForRenewal'"
+                  [class.chip-danger]="lic.validity === 'Expired'">
+              {{ lic.validity === 'Active' ? 'Active' : lic.validity === 'Expired' ? 'Expired' : 'Renewal due' }}
+            </span>
+            @if (lic.renewal) {
+              <span class="chip chip-info">{{ stageLabel(lic.renewal.stage) }}</span>
+            }
           </h6>
-          <p class="muted" *ngIf="lic.applicationNumber">Application No: {{ lic.applicationNumber }}</p>
-          <p class="muted" *ngIf="lic.applicantName">{{ lic.applicantName }}</p>
+          <p class="muted" *ngIf="lic.licenceNumber || lic.applicationNumber">
+            {{ lic.licenceNumber ? 'Licence No. ' + lic.licenceNumber : 'Application No. ' + lic.applicationNumber }}
+          </p>
+          <p class="muted" *ngIf="lic.address"><i class="bi bi-geo-alt"></i> {{ lic.address }}</p>
         </div>
-
         <div class="license-right">
-          <button
-            type="button"
-            class="btn btn-outline-secondary btn-sm rounded-pill mt-2"
-            (click)="downloadCertificate(lic)"
-          >
-            <i class="bi bi-download"></i>
-            Certificate
-          </button>
+          <div class="valid-until">
+            <span>{{ lic.validity === 'Expired' ? 'Expired on' : 'Valid Until' }}</span>
+            <strong>{{ lic.validUpto | date: 'dd MMM yyyy' }}</strong>
+          </div>
+          <div class="license-buttons">
+            @if (lic.canRenew) {
+              <a class="btn btn-primary btn-sm rounded-pill" routerLink="/trader/renew-license">
+                <i class="bi bi-arrow-repeat"></i> Renew
+              </a>
+            }
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" (click)="downloadLicenceCertificate(lic)">
+              <i class="bi bi-download"></i> Certificate
+            </button>
+          </div>
         </div>
       </div>
-
-      <nav class="section-pagination" *ngIf="approvedLicences.length > pageSize" aria-label="Licence pages">
-        <span>Page {{ licencePage }} of {{ licencePageCount }}</span>
-        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="licencePage === 1" (click)="licencePage = licencePage - 1">Previous</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="licencePage === licencePageCount" (click)="licencePage = licencePage + 1">Next</button>
-      </nav>
-
-      <div class="section-header">
-        <h5>My Applications <span class="section-count">{{ allLicensesApplications.length }}</span></h5>
+    }
+  } @else {
+    <p class="muted" *ngIf="loading">Loading your licences…</p>
+    <p class="muted" *ngIf="!loading && !loadFailed && !approvedLicences.length">You have no approved licences yet.</p>
+    <div class="gba-card license-card" *ngFor="let lic of approvedLicences">
+      <div class="license-left">
+        <h6>
+          {{ lic.tradeName || '—' }}
+          <span class="chip chip-success">{{ lic.applicationStatus }}</span>
+        </h6>
+        <p class="muted" *ngIf="lic.applicationNumber">Application No. {{ lic.applicationNumber }}</p>
+        <p class="muted" *ngIf="lic.applicantName">{{ lic.applicantName }}</p>
       </div>
-      <p class="muted" *ngIf="loading">Loading your applications…</p>
-      <div class="alert alert-warning" *ngIf="!loading && loadFailed">
-        Your applications could not be loaded.
-        <a href="#" (click)="$event.preventDefault(); loadAppliedLicensesApplicationByLoginId()">Try again</a>
+      <div class="license-right">
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" (click)="downloadCertificate(lic)">
+          <i class="bi bi-download"></i> Certificate
+        </button>
       </div>
-      <p class="muted" *ngIf="!loading && !loadFailed && !allLicensesApplications.length">
-        You have not applied for any licence yet.
-        <a routerLink="/trader/new-licenses">Apply for a new licence</a>
+    </div>
+  }
+
+  <!-- My Applications -->
+  <div class="section-header">
+    <h5 class="section-heading">My Applications</h5>
+    <button type="button" class="link-btn" *ngIf="allLicensesApplications.length > 3" (click)="showAll = !showAll">
+      {{ showAll ? 'View Less' : 'View All (' + allLicensesApplications.length + ')' }}
+    </button>
+  </div>
+
+  <p class="muted" *ngIf="loading">Loading your applications…</p>
+  <div class="gba-alert gba-alert-warning" *ngIf="!loading && loadFailed">
+    <i class="bi bi-exclamation-triangle"></i>
+    <span>Your applications could not be loaded.
+      <button type="button" class="link-btn" (click)="loadAppliedLicensesApplicationByLoginId()">Try again</button></span>
+  </div>
+  <div class="gba-card empty-state" *ngIf="!loading && !loadFailed && !allLicensesApplications.length">
+    <i class="bi bi-file-earmark-plus"></i>
+    <p class="mb-2">You have not applied for any licence yet.</p>
+    <a class="btn btn-primary btn-sm" routerLink="/trader/new-licenses">Apply for a new licence</a>
+  </div>
+
+  <div class="gba-card license-card" *ngFor="let app of visibleApplications">
+    <div class="license-left">
+      <h6>
+        {{ app.tradeName || '—' }}
+        <span class="chip chip-{{ statusTone(app.applicationStatus) }}">{{ statusText(app.applicationStatus) }}</span>
+      </h6>
+
+      <p class="text-warning small mb-1" *ngIf="app.awaitingSubmission">
+        <i class="bi bi-exclamation-triangle"></i>
+        Payment received, but the application has not reached the officers yet. Click "Complete Submission" (no new payment).
       </p>
 
-      <!-- LICENSE CARD -->
-      <div
-        class="license-card"
-        *ngFor="let app of visibleApplications"
-      >
-        <div class="license-left">
-          <h6>
-            {{ app.tradeName }}
-            <span class="status review">{{ app.applicationStatus }}</span>
-          </h6>
+      <p class="muted">
+        <ng-container *ngIf="app.applicationNumber">Application No. {{ app.applicationNumber }} · </ng-container>
+        <i class="bi bi-calendar"></i>
+        Submitted {{ app.applicationSubmitDate ? (app.applicationSubmitDate | date: 'dd MMM yyyy') : '—' }}
+        <ng-container *ngIf="app.currentStatus"> · <i class="bi bi-clock"></i> {{ app.currentStatus }}</ng-container>
+      </p>
 
-          <p class="text-warning small mb-1" *ngIf="app.awaitingSubmission">
-            <i class="bi bi-exclamation-triangle"></i>
-            Payment received, but the application has not reached the officers yet. Click "Complete Submission" (no new payment).
-          </p>
-
-          <p class="muted">
-            Licenses Application Id : {{ app.licenceApplicationID }} - Trade Licenses Id : {{ app.tradeLicenceID }}
-          </p>
-
-          <p class="muted">
-            <i class="bi bi-calendar"></i>
-            Submitted:
-            {{ app.applicationSubmitDate ? (app.applicationSubmitDate | date: 'dd MMM yyyy') : '—' }}
-            <ng-container *ngIf="app.currentStatus">
-              &nbsp;&nbsp;
-              <i class="bi bi-clock"></i>
-              {{ app.currentStatus }}
-            </ng-container>
-          </p>
-
-          <!-- ACTION LINKS -->
-          <div class="license-actions">
-            <a (click)="openApplication(app.licenceApplicationID)">View</a>
-            <ng-container *ngIf="isDraft(app.applicationStatus)">
-              <span>|</span>
-              <a (click)="continueApplication(app.licenceApplicationID)">Continue Application</a>
-              <span>|</span>
-              <a (click)="makePayment(app.licenceApplicationID)">Pay Now</a>
-            </ng-container>
-            <ng-container *ngIf="app.awaitingSubmission">
-              <span>|</span>
-              <a (click)="completeSubmission(app)">
-                {{ completingId === app.licenceApplicationID ? 'Submitting…' : 'Complete Submission' }}
-              </a>
-            </ng-container>
-            <ng-container *ngIf="isApproved(app.applicationStatus)">
-              <span>|</span>
-              <a (click)="downloadCertificate(app)">Download Licence</a>
-            </ng-container>
-          </div>
-        </div>
-
-        <div class="license-right">
-          <small class="muted">Progress</small>
-
-          <div class="progress thin">
-            <div
-              class="progress-bar"
-              [style.width.%]="getProgress(app.applicationStatus)"
-            ></div>
-          </div>
-
-          <small>{{ getProgress(app.applicationStatus) }}%</small>
-        </div>
+      <div class="license-actions">
+        <button type="button" class="link-btn" (click)="openApplication(app)">View</button>
+        <ng-container *ngIf="isDraft(app.applicationStatus) && !app.isSubmittedId">
+          <span aria-hidden="true">|</span>
+          <button type="button" class="link-btn" (click)="continueApplication(app.licenceApplicationID)">Continue &amp; Pay</button>
+        </ng-container>
+        <ng-container *ngIf="app.awaitingSubmission">
+          <span aria-hidden="true">|</span>
+          <button type="button" class="link-btn" [disabled]="completingId === app.licenceApplicationID" (click)="completeSubmission(app)">
+            {{ completingId === app.licenceApplicationID ? 'Submitting…' : 'Complete Submission' }}
+          </button>
+        </ng-container>
+        <ng-container *ngIf="isApproved(app.applicationStatus)">
+          <span aria-hidden="true">|</span>
+          <button type="button" class="link-btn" (click)="downloadCertificate(app)">Download Licence</button>
+        </ng-container>
       </div>
-      <nav class="section-pagination" *ngIf="allLicensesApplications.length > pageSize" aria-label="Application pages">
-        <span>Page {{ applicationPage }} of {{ applicationPageCount }}</span>
-        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="applicationPage === 1" (click)="applicationPage = applicationPage - 1">Previous</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="applicationPage === applicationPageCount" (click)="applicationPage = applicationPage + 1">Next</button>
-      </nav>    </main>
+    </div>
+
+    <div class="license-right progress-col">
+      <small class="muted">Progress</small>
+      <div class="progress thin" role="progressbar" [attr.aria-valuenow]="getProgress(app.applicationStatus)" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" [style.width.%]="getProgress(app.applicationStatus)"></div>
+      </div>
+      <small>{{ getProgress(app.applicationStatus) }}%</small>
+    </div>
+  </div>
+</section>

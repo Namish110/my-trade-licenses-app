@@ -103,8 +103,10 @@ updateLicenceApplicationDraft(licenceApplicationId: number, payload: any) {
   return this.http.put<any>(`${this.baseUrl}/licence-application/draft/${licenceApplicationId}`, payload);
 }
 
-deleteTempTradeDetail(licenceTradeDetailsId: number) {
-  return this.http.delete<any>(`${this.baseUrl}/licence-trade-details/draft/${licenceTradeDetailsId}`);
+/** The draft id is required: the API checks the trade row belongs to a draft the caller owns. */
+deleteTempTradeDetail(licenceTradeDetailsId: number, licenceApplicationId: number) {
+  return this.http.delete<any>(
+    `${this.baseUrl}/licence-trade-details/draft/${licenceTradeDetailsId}?licenceApplicationId=${licenceApplicationId}`);
 }
 
 getDraftByLogin(loginId: number) {

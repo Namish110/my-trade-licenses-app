@@ -2,11 +2,36 @@
   <div class="card shadow-lg border-0 rounded-4 ">
     <!-- HEADER -->
     <div class="card-header text-white py-3">
-      <h4 class="mb-0">New Trade License Registration</h4>
+      <h4 class="mb-0">{{ isRenewal ? 'Trade License Renewal' : 'New Trade License Registration' }}</h4>
       <small>Greater Bengaluru Authority</small>
     </div>
 
     <div class="card-body">
+      <!-- RENEWAL: what is being renewed, for which period, and what can be changed -->
+      <div *ngIf="renewal as r" class="gba-alert gba-alert-info renewal-banner" role="status">
+        <i class="bi bi-arrow-repeat"></i>
+        <div>
+          <div class="fw-semibold">
+            Renewing {{ r.tradeName || 'your licence' }}
+            <ng-container *ngIf="r.licenceNumber || r.sourceApplicationNumber">({{ r.licenceNumber || r.sourceApplicationNumber }})</ng-container>
+          </div>
+          <div>
+            Valid until {{ r.validUpto | date: 'dd MMM yyyy' }} · renewal period
+            <strong>{{ r.renewalFrom | date: 'dd MMM yyyy' }} – {{ r.renewalTo | date: 'dd MMM yyyy' }}</strong>
+            ({{ r.years }} year{{ r.years > 1 ? 's' : '' }})
+          </div>
+          <div class="small mt-1">
+            Details are filled in from your licence. Applicant, trade, trades and premises address are renewed as licensed
+            (to change them, apply for a new licence). You can update contact details, tax / BESCOM numbers, power load,
+            location and documents. Fee: licence fee x {{ r.years }} year{{ r.years > 1 ? 's' : '' }}.
+            Payment issues a provisional licence for {{ r.provisionalValidityDays }} days.
+          </div>
+          <button type="button" class="link-btn small mt-1" (click)="startNewApplicationInstead()">
+            Start a new licence application instead
+          </button>
+        </div>
+      </div>
+
       <!-- ================= STEPPER ================= -->
       <!-- ================= STEPPER ================= -->
       <div *ngIf="currentStep > 0" class="stepper-container mb-4">
@@ -89,6 +114,7 @@
               [items]="tradeTypes"
               bindLabel="tradeTypeName"
               [(ngModel)]="selectedTradeType"
+              [disabled]="isRenewal"
               [clearable]="false"
               placeholder="Select">
             </ng-select>
@@ -96,11 +122,11 @@
           </div>
           <div class="col-md-4">
             <label class="required">Trade Name</label>
-            <input class="form-control" id="tradeName" [(ngModel)]="tradeLicenseApplicationDetails.tradeName">
+            <input class="form-control" id="tradeName" [(ngModel)]="tradeLicenseApplicationDetails.tradeName" [readonly]="isRenewal">
           </div>
           <div class="col-md-4">
             <label class="required">Applicant Name</label>
-            <input class="form-control" id="applicationName" [(ngModel)]="tradeLicenseApplicationDetails.applicantName">
+            <input class="form-control" id="applicationName" [(ngModel)]="tradeLicenseApplicationDetails.applicantName" [readonly]="isRenewal">
           </div>
         </div>
         <div class="row g-3">
@@ -130,6 +156,7 @@
               bindLabel="corporationName"
               [(ngModel)]="selectedCorporation"
               (change)="onCorporationChange()"
+              [disabled]="locationLocked"
               placeholder="Select"
               [clearable]="false">
             </ng-select>
@@ -141,7 +168,7 @@
               bindLabel="zoneName"
               [(ngModel)]="selectedGbaZone"
               (change)="onGbaZoneChange()"
-              [disabled]="!selectedCorporation"
+              [disabled]="!selectedCorporation || locationLocked"
               placeholder="Select"
               [clearable]="false">
             </ng-select>
@@ -151,7 +178,7 @@
             <ng-select
               [items]="gbaWards"
               [(ngModel)]="selectedGbaWard"
-              [disabled]="!selectedGbaZone"
+              [disabled]="!selectedGbaZone || locationLocked"
               [searchFn]="gbaWardSearch"
               placeholder="Select"
               [clearable]="false">
@@ -182,11 +209,11 @@
         <h5 class="section-title mt-4">Address Information</h5>
         <div class="row g-3">
           <!-- <div class="col-md-3"><input class="form-control" placeholder="Ward"></div> -->
-          <div class="col-md-3"><input class="form-control" placeholder="Door No *" id="doorNo" [(ngModel)]="tradeLicenseApplicationDetails.doorNumber"></div>
-          <div class="col-md-3"><input class="form-control" placeholder="Floor No *" id="floorNo" [(ngModel)]="floorNumber"></div>
-          <div class="col-md-3"><input class="form-control" placeholder="Street Name *" id="street" [(ngModel)]="tradeLicenseApplicationDetails.address1"></div>
-          <div class="col-md-3"><input class="form-control" placeholder="Area Name *" id="area" [(ngModel)]="tradeLicenseApplicationDetails.address2"></div>
-          <div class="col-md-3"><input class="form-control" placeholder="Pincode *" id="pincode" [(ngModel)]="tradeLicenseApplicationDetails.pincode"></div>
+          <div class="col-md-3"><input class="form-control" placeholder="Door No *" id="doorNo" [(ngModel)]="tradeLicenseApplicationDetails.doorNumber" [readonly]="isRenewal"></div>
+          <div class="col-md-3"><input class="form-control" placeholder="Floor No *" id="floorNo" [(ngModel)]="floorNumber" [readonly]="isRenewal"></div>
+          <div class="col-md-3"><input class="form-control" placeholder="Street Name *" id="street" [(ngModel)]="tradeLicenseApplicationDetails.address1" [readonly]="isRenewal"></div>
+          <div class="col-md-3"><input class="form-control" placeholder="Area Name *" id="area" [(ngModel)]="tradeLicenseApplicationDetails.address2" [readonly]="isRenewal"></div>
+          <div class="col-md-3"><input class="form-control" placeholder="Pincode *" id="pincode" [(ngModel)]="tradeLicenseApplicationDetails.pincode" [readonly]="isRenewal"></div>
         </div>
 
         <div class="text-end mt-4">
@@ -203,7 +230,12 @@
 
         <h5 class="section-title">Trade Classification (Schedule X)</h5>
 
-        <div class="row g-3">
+        <p *ngIf="isRenewal" class="gba-alert gba-alert-info">
+          <i class="bi bi-lock"></i>
+          <span>The trades of your licence are renewed as licensed, at today's fee rates.</span>
+        </p>
+
+        <div class="row g-3" [hidden]="isRenewal">
           <div class="col-md-4">
             <label class="required">Major Trade</label>
             <!-- <select
@@ -275,7 +307,7 @@
         </div>
 
         <!-- The fee of a trade is fetched when it is added (shown in the grid below) -->
-        <div class="mt-3">
+        <div class="mt-3" [hidden]="isRenewal">
           <button
             type="button"
             class="btn btn-primary"
@@ -293,7 +325,7 @@
               <th>Minor</th>
               <th>Sub</th>
               <th>Rate</th>
-              <th>Action</th>
+              <th *ngIf="!isRenewal">Action</th>
             </tr>
           </thead>
           <tr *ngFor="let t of tradeGrid; let i = index">
@@ -303,7 +335,7 @@
             <td>{{ t.minor }}</td>
             <td>{{ t.sub }}</td>
             <td>{{ t.rate }}</td>
-            <td>
+            <td *ngIf="!isRenewal">
               <button type="button" class="btn btn-danger btn-sm" (click)="removeTrade(i)">
                 Remove
               </button>
@@ -313,7 +345,7 @@
             <tr>
               <th colspan="4" class="text-end">Total</th>
               <th>{{ totalAmount }}</th>
-              <th></th>
+              <th *ngIf="!isRenewal"></th>
             </tr>
           </tfoot>
         </table>
@@ -384,7 +416,7 @@
             <label>Proposed Commencement</label>
             <input type="date" class="form-control" [(ngModel)]="commencementDate">
           </div> -->
-          <div class="col-md-4">
+          <div class="col-md-4" *ngIf="!isRenewal">
             <label class="required">Proposed Commencement</label>
             <input
               type="date"
@@ -393,6 +425,11 @@
               (change)="bindCommencementDate()"
               required
             />
+          </div>
+          <div class="col-md-4" *ngIf="renewal as r">
+            <label>Renewal Period</label>
+            <input class="form-control" readonly
+              [value]="(r.renewalFrom | date: 'dd MMM yyyy') + ' – ' + (r.renewalTo | date: 'dd MMM yyyy') + ' (' + r.years + (r.years > 1 ? ' years)' : ' year)')">
           </div>  
         </div>
 
@@ -418,8 +455,9 @@
 
           </div>
           <div class="col-md-4">
-            <label class="required">License Fee Prescribed</label>
+            <label class="required">{{ isRenewal ? 'Renewal Fee' : 'License Fee Prescribed' }}</label>
             <input type="text" class="form-control" [value]="licenseFee" readonly>
+            <small *ngIf="isRenewal" class="text-muted-2">₹ {{ perYearFee }} per year x {{ feeYears }} year{{ feeYears > 1 ? 's' : '' }}</small>
           </div>
         </div>
         </div>
@@ -945,9 +983,13 @@
             <th>OC Exempted Fee</th>
             <td>₹ {{ ocExemptedFee }}</td>
           </tr>
+          <tr *ngIf="isRenewal">
+            <th>Fee per year x Years renewed</th>
+            <td>₹ {{ perYearFee }} x {{ feeYears }}</td>
+          </tr>
           <tr class="table-success fw-bold">
             <th>Total Payable</th>
-            <!-- licenseFee already = trade + power + OC fee (this is the amount charged) -->
+            <!-- licenseFee = (trade + power + OC fee) x years renewed (1 for a new licence): the amount charged -->
             <td>₹ {{ licenseFee }}</td>
           </tr>
         </table>

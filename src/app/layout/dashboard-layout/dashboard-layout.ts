@@ -86,6 +86,12 @@ export class DashboardLayout {
     return this.normalizedRole === 'tradeowner' || this.normalizedRole === 'trader';
   }
 
+  /** Up to two initials of the signed-in user for the avatar. */
+  get initials(): string {
+    const parts = (this.userFullName || '').trim().split(/\s+/).filter(Boolean);
+    return (parts.slice(0, 2).map((p) => p[0]).join('') || 'U').toUpperCase();
+  }
+
   get portalSubtitle(): string {
     if (this.isAdminRole) return PORTAL_SUBTITLES['admin'];
     if (this.isSeniorApproverRole) return PORTAL_SUBTITLES['seniorapprover'];
