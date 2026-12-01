@@ -48,6 +48,7 @@ export interface RenewableLicence {
 }
 
 export interface MyLicencesResponse {
+  validityYears?: number | null;
   renewalEnabled: boolean;
   today: string;
   licences: RenewableLicence[];
@@ -61,6 +62,7 @@ export interface StartRenewalResponse {
 
 /** Renewal details the pre-filled form shows (GET api/licence-renewal/draft/{id}). */
 export interface RenewalDraftContext {
+  validityYears?: number | null;
   draftLicenceApplicationID: number;
   sourceLicenceApplicationID: number;
   sourceApplicationNumber: string | null;

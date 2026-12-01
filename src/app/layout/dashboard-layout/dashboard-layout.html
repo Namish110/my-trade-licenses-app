@@ -63,7 +63,10 @@
           <span>Users & Roles</span>
         </a>
 
-        <!-- System Settings hidden: the backend has no settings API yet (the page explains this). -->
+        <a class="menu-item" routerLink="/admin/system-settings" routerLinkActive="active">
+          <i class="bi bi-gear"></i>
+          <span>System Settings</span>
+        </a>
 
         <a class="menu-item" routerLink="/admin/licence-applications" routerLinkActive="active">
           <i class="bi bi-clipboard-check"></i>
@@ -77,7 +80,7 @@
               (click)="toggleWorkflowMenu()"
               [class.active]="isWorkflowMenuOpen()">
             <i class="bi bi-diagram-3"></i>
-            <span>Approval Workflows</span>
+            <span>Admin Panel</span>
             <i class="bi ms-auto small" [class.bi-chevron-down]="!isWorkflowMenuOpen()" [class.bi-chevron-up]="isWorkflowMenuOpen()"></i>
           </button>
           <div class="submenu" *ngIf="isWorkflowMenuOpen()">
@@ -131,7 +134,7 @@
 
         <a class="menu-item" routerLink="/senior-approver/senior-approving-officer" routerLinkActive="active">
           <i class="bi bi-diagram-3"></i>
-          <span>Approval Workflows</span>
+          <span>Health Officer Panel</span>
         </a>
 
         <a class="menu-item" routerLink="/senior-approver/reports" routerLinkActive="active">
@@ -148,7 +151,7 @@
 
         <a class="menu-item" routerLink="/approver/approving-officer" routerLinkActive="active">
           <i class="bi bi-diagram-3"></i>
-          <span>Approval Workflows</span>
+          <span>Health Inspection Panel</span>
         </a>
 
         <a class="menu-item" routerLink="/approver/reports" routerLinkActive="active">

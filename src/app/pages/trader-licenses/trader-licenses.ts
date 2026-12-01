@@ -55,11 +55,16 @@ export class TraderLicenses implements OnInit {
   applicationPage = 1;
 
   get licencePageCount(): number {
-    return Math.max(1, Math.ceil(this.approvedLicences.length / this.pageSize));
+    return Math.max(1, Math.ceil((this.licences !== null ? this.currentLicences.length : this.approvedLicences.length) / this.pageSize));
   }
 
   get applicationPageCount(): number {
     return Math.max(1, Math.ceil(this.allLicensesApplications.length / this.pageSize));
+  }
+
+  get visibleCurrentLicences(): RenewableLicence[] {
+    const start = (this.licencePage - 1) * this.pageSize;
+    return this.currentLicences.slice(start, start + this.pageSize);
   }
 
   get visibleLicences(): LicenceApplicationDetails[] {
@@ -89,12 +94,7 @@ export class TraderLicenses implements OnInit {
     return this.allLicensesApplications.filter((a) => this.isApproved(a.applicationStatus));
   }
 
-  /** Applications shown in "My Applications" (latest first in the API order; 3 until "View all"). */
-  get visibleApplications(): LicenceApplicationDetails[] {
-    return this.showAll ? this.allLicensesApplications : this.allLicensesApplications.slice(0, 3);
-  }
-
-  /** Notices: renewals due / expired, provisional renewals, paid-but-not-submitted and unpaid drafts. */
+/** Notices: renewals due / expired, provisional renewals, paid-but-not-submitted and unpaid drafts. */
   get alerts(): DashboardAlert[] {
     const alerts: DashboardAlert[] = [];
     for (const l of this.currentLicences) {
@@ -300,9 +300,13 @@ export class TraderLicenses implements OnInit {
         link.remove();
         URL.revokeObjectURL(url);
       },
-      error: () => {
+      error: (err) => {
         this.loaderservice.hide();
-        this.notificationservice.show('Generated licence not found. Please contact admin.', 'warning');
+        if (err?.status === 404 && name && !/^\d+$/.test(name)) {
+          this.router.navigate(['/trader/licence-certificate', name], { queryParams: { download: '1' } });
+          return;
+        }
+        this.notificationservice.show('Unable to download the licence. Please try again.', 'warning');
       }
     });
   }

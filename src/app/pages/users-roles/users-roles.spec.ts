@@ -35,6 +35,16 @@ describe('UsersRoles', () => {
     expect(component).toBeTruthy();
   });
 
+  it('renders returned users after the paginated response', async () => {
+    const req = http.expectOne(r => r.url === '/api/api/login-master');
+    req.flush({ totalRecords: 1, pageNumber: 1, pageSize: 10, data: [
+      { loginID: 10, login: 'test-user', officeDetailsID: 2, userDesignationID: 3, isActive: 'Y' }
+    ] });
+    http.match(r => r.url.includes('user-jurisdiction')).forEach(r => r.flush([]));
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('tbody')?.textContent).toContain('test-user');
+  });
   it('does not load the BBMP zone list (the user API has no zone field, so it was never saved)', () => {
     expect(http.match((r) => r.url === '/api/api/bbmp-zones').length).toBe(0);
   });

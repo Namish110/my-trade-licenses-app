@@ -116,7 +116,7 @@
               </ol>
 
               <dl class="kv">
-                <div><dt>Renewal period</dt><dd>{{ r.renewalFrom | date: 'dd MMM yyyy' }} – {{ r.renewalTo | date: 'dd MMM yyyy' }}</dd></div>
+                <div><dt>Renewal validity</dt><dd>{{ validityYears ? 'Starts on approval' : ((r.renewalFrom | date: 'dd MMM yyyy') + ' – ' + (r.renewalTo | date: 'dd MMM yyyy')) }}</dd></div>
                 <div><dt>Years</dt><dd>{{ r.years }}</dd></div>
                 <div *ngIf="r.finalApplicationNumber"><dt>Renewal application</dt><dd>{{ r.finalApplicationNumber }}</dd></div>
               </dl>
@@ -179,7 +179,7 @@
                 {{ busyId === lic.licenceApplicationID ? 'Preparing…' : 'Renew now' }}
               </button>
             </div>
-            <p class="hint mb-0" *ngIf="lic.minimumYears > 1">
+            <p class="hint mb-0" *ngIf="!validityYears && lic.minimumYears > 1">
               This licence lapsed in an earlier year, so it must be renewed for at least {{ lic.minimumYears }} years.
             </p>
           </div>

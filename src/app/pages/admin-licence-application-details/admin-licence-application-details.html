@@ -3,9 +3,20 @@
   <!-- Header -->
   <div class="inspection-header">
     <h4>Licence Application Details</h4>
-    <span class="application-no">
-      Application No: <strong>{{ applicationNo }}</strong>
-    </span>
+    <div class="d-flex align-items-center gap-3">
+      <span class="application-no">
+        Application No: <strong>{{ applicationNo }}</strong>
+      </span>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="previewDownloading || loading"
+        (click)="downloadPreview()"
+        *ngIf="details"
+      >
+        <i class="bi bi-download"></i> {{ previewDownloading ? 'Preparing...' : 'Download Preview (PDF)' }}
+      </button>
+    </div>
   </div>
 
   <div *ngIf="loading" class="status-text">Loading application details...</div>
@@ -38,8 +49,8 @@
         </button>
       </div>
       <div class="card-body" *ngIf="paymentStatus">
-        <div *ngIf="paymentStatus.Error" class="text-danger">{{ paymentStatus.Error }}</div>
-        <div *ngIf="!paymentStatus.Error" class="row g-3">
+        <div *ngIf="paymentStatus.Error || paymentStatus.error" class="text-danger">{{ paymentStatus.Error || paymentStatus.error }}</div>
+        <div *ngIf="!paymentStatus.Error && !paymentStatus.error" class="row g-3">
           <div class="col-md-3">
             <label class="form-label fw-bold">Transaction ID</label>
             <p class="mb-0">{{ paymentStatus.TxnId || paymentStatus.txnId }}</p>

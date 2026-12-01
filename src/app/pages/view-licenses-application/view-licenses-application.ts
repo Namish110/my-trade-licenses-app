@@ -4,10 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { GoogleMapsModule } from '@angular/google-maps';
 import { HttpClient } from '@angular/common/http';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { ApplicationView, ViewLicensesApplicationService } from './view-licenses-application.service';
 import { NotificationService } from '../../shared/components/notification/notification.service';
 import { acknowledgementBlocker } from '../../shared/utils/gba-document.mapper';
 import { findCorporationTemplate } from '../../core/config/corporation-templates.config';
+import { buildApplicationPreviewPdf, PreviewApplicationData, PreviewDocument } from '../../shared/utils/pdf-preview.util';
 
 @Component({
   selector: 'app-view-licenses-application',
@@ -187,5 +190,82 @@ export class ViewLicensesApplication {
       },
       error: () => this.notificationService.show('Unable to open document', 'error'),
     });
+  }
+
+  // --- Download Preview PDF ---
+  previewDownloading = false;
+
+  downloadPreview(): void {
+    if (!this.view || this.previewDownloading) return;
+    this.previewDownloading = true;
+    this.cdr.detectChanges();
+
+    const app = this.app;
+    const v = this.view;
+
+    const data: PreviewApplicationData = {
+      applicationNumber: v.final?.applicationNumber || app.applicationNumber || '—',
+      applicantName: app.applicantName || '—',
+      tradeName: app.tradeName || '—',
+      mobileNumber: app.mobileNumber || '—',
+      emailID: app.emailID || '—',
+      address: this.address,
+      wardName: app.wardName || '—',
+      zoneName: v.extra?.zoneName || '—',
+      mohName: app.mohName || '—',
+      gstNumber: app.GSTNumber || app.gstNumber || '—',
+      panNumber: app.PANNumber || app.panNumber || '—',
+      statusName: this.statusName,
+      submittedOn: v.final?.applicationSubmitDate
+        ? new Date(v.final.applicationSubmitDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+        : '—',
+      trades: v.trades,
+      totalFee: v.fees.totalTradeFee,
+      amountPaid: v.fees.amountPaid,
+      gba: v.gba,
+    };
+
+    const pdfDocs = (v.documents || []).filter(d => d.ApplicationDocumentID);
+    if (pdfDocs.length === 0) {
+      this.finishPreview(data, []);
+      return;
+    }
+
+    const downloads = pdfDocs.map(d =>
+      this.viewService.downloadDocument(d.ApplicationDocumentID).pipe(
+        catchError(() => of(null))
+      )
+    );
+
+    forkJoin(downloads).subscribe({
+      next: (blobs) => {
+        const docs: PreviewDocument[] = [];
+        blobs.forEach((blob, i) => {
+          if (blob) {
+            docs.push({ documentName: pdfDocs[i].documentName || pdfDocs[i].FileName, blob });
+          }
+        });
+        this.finishPreview(data, docs);
+      },
+      error: () => this.finishPreview(data, [])
+    });
+  }
+
+  private async finishPreview(data: PreviewApplicationData, docs: PreviewDocument[]): Promise<void> {
+    try {
+      const blob = await buildApplicationPreviewPdf(data, docs);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Application_Preview_${data.applicationNumber.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) {
+      console.error('Failed to generate preview PDF', e);
+      this.notificationService.show('Failed to generate preview PDF', 'error');
+    } finally {
+      this.previewDownloading = false;
+      this.cdr.detectChanges();
+    }
   }
 }

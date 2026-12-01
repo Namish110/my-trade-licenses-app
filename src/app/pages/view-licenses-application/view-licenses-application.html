@@ -273,6 +273,9 @@
     <!-- Actions -->
     <div class="inspection-actions">
       <button class="btn btn-outline-secondary" routerLink="/trader">Back</button>
+      <button class="btn btn-outline-secondary" [disabled]="previewDownloading" (click)="downloadPreview()">
+        <i class="bi bi-download"></i> {{ previewDownloading ? 'Preparing...' : 'Download Preview (PDF)' }}
+      </button>
       <button
         class="btn btn-outline-primary"
         *ngIf="canViewAcknowledgement"

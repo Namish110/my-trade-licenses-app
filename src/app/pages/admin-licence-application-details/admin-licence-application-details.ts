@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { GoogleMapsModule } from '@angular/google-maps';
@@ -13,6 +15,7 @@ import { LicenceProcessTimelineItem } from '../inspection/inspection.service';
 import { LicensesApplicationDocument } from '../inspection/inspection.model';
 import { stampPdfWithUploadDetails } from '../../shared/utils/pdf-stamp.util';
 import { ApplicationFullDetails } from '../../shared/components/application-full-details/application-full-details';
+import { buildApplicationPreviewPdf, PreviewApplicationData, PreviewDocument } from '../../shared/utils/pdf-preview.util';
 
 interface AdminApplicationDetails {
   licenceApplicationID: number;
@@ -427,7 +430,7 @@ export class AdminLicenceApplicationDetails implements OnInit, OnDestroy {
     if (!id) return;
     this.paymentStatusLoading = true;
     this.paymentStatus = null;
-    this.http.get<any>(`/api/api/payment/check-status/${id}`).subscribe({
+    this.http.get<any>(`/api/api/payment/check-status/submitted/${id}`).subscribe({
       next: (res) => {
         this.paymentStatus = res;
         this.paymentStatusLoading = false;
@@ -435,7 +438,7 @@ export class AdminLicenceApplicationDetails implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.paymentStatusLoading = false;
-        this.paymentStatus = { Error: err?.error?.Message || 'Unable to check payment status' };
+        this.paymentStatus = { Error: err?.error?.Message || err?.error?.message || 'Unable to check payment status' };
         this.cdr.detectChanges();
       }
     });
@@ -516,6 +519,81 @@ export class AdminLicenceApplicationDetails implements OnInit, OnDestroy {
       },
       error: () => {}
     });
+  }
+
+  // --- Download Preview PDF ---
+  previewDownloading = false;
+
+  downloadPreview(): void {
+    if (!this.details || this.previewDownloading) return;
+    this.previewDownloading = true;
+    this.cdr.detectChanges();
+
+    const d = this.details;
+    const data: PreviewApplicationData = {
+      applicationNumber: d.applicationNumber || '—',
+      applicantName: d.applicantName || '—',
+      tradeName: d.tradeName || '—',
+      mobileNumber: d.mobileNumber || '—',
+      emailID: d.emailID || '—',
+      address: '—',
+      wardName: d.wardName || '—',
+      zoneName: d.zoneName || '—',
+      mohName: d.mohName || '—',
+      gstNumber: '—',
+      panNumber: '—',
+      statusName: d.licenceApplicationStatusName || '—',
+      submittedOn: d.applicationSubmitDate
+        ? new Date(d.applicationSubmitDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+        : '—',
+      trades: [],
+      totalFee: 0,
+      amountPaid: null,
+      gba: null,
+    };
+
+    const pdfDocs = this.documents.filter(doc => doc.ApplicationDocumentID);
+    if (pdfDocs.length === 0) {
+      this.finishPreview(data, []);
+      return;
+    }
+
+    const downloads = pdfDocs.map(doc =>
+      this.inspectionService.getDocumentDetailsById(doc.ApplicationDocumentID).pipe(
+        catchError(() => of(null))
+      )
+    );
+
+    forkJoin(downloads).subscribe({
+      next: (blobs) => {
+        const docs: PreviewDocument[] = [];
+        blobs.forEach((blob, i) => {
+          if (blob) {
+            docs.push({ documentName: pdfDocs[i].documentName || pdfDocs[i].FileName, blob: blob as Blob });
+          }
+        });
+        this.finishPreview(data, docs);
+      },
+      error: () => this.finishPreview(data, [])
+    });
+  }
+
+  private async finishPreview(data: PreviewApplicationData, docs: PreviewDocument[]): Promise<void> {
+    try {
+      const blob = await buildApplicationPreviewPdf(data, docs);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Application_Preview_${data.applicationNumber.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) {
+      console.error('Failed to generate preview PDF', e);
+      this.notificationService.show('Failed to generate preview PDF', 'error');
+    } finally {
+      this.previewDownloading = false;
+      this.cdr.detectChanges();
+    }
   }
 
   saveGbaMapping(): void {

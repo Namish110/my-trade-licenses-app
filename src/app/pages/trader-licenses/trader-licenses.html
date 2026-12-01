@@ -89,7 +89,7 @@
     @if (!currentLicences.length) {
       <p class="muted">You have no approved licences yet.</p>
     }
-    @for (lic of currentLicences; track lic.licenceApplicationID) {
+    @for (lic of visibleCurrentLicences; track lic.licenceApplicationID) {
       <div class="gba-card license-card">
         <div class="license-left">
           <h6>
@@ -130,7 +130,7 @@
   } @else {
     <p class="muted" *ngIf="loading">Loading your licences…</p>
     <p class="muted" *ngIf="!loading && !loadFailed && !approvedLicences.length">You have no approved licences yet.</p>
-    <div class="gba-card license-card" *ngFor="let lic of approvedLicences">
+    <div class="gba-card license-card" *ngFor="let lic of visibleLicences">
       <div class="license-left">
         <h6>
           {{ lic.tradeName || '—' }}
@@ -147,12 +147,15 @@
     </div>
   }
 
+  <nav class="section-pagination" *ngIf="licencePageCount > 1" aria-label="Licence pages">
+    <span>Page {{ licencePage }} of {{ licencePageCount }}</span>
+    <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="licencePage === 1" (click)="licencePage = licencePage - 1">Previous</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="licencePage === licencePageCount" (click)="licencePage = licencePage + 1">Next</button>
+  </nav>
   <!-- My Applications -->
   <div class="section-header">
     <h5 class="section-heading">My Applications</h5>
-    <button type="button" class="link-btn" *ngIf="allLicensesApplications.length > 3" (click)="showAll = !showAll">
-      {{ showAll ? 'View Less' : 'View All (' + allLicensesApplications.length + ')' }}
-    </button>
+
   </div>
 
   <p class="muted" *ngIf="loading">Loading your applications…</p>
@@ -213,4 +216,8 @@
       <small>{{ getProgress(app.applicationStatus) }}%</small>
     </div>
   </div>
-</section>
+  <nav class="section-pagination" *ngIf="applicationPageCount > 1" aria-label="Application pages">
+    <span>Page {{ applicationPage }} of {{ applicationPageCount }}</span>
+    <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="applicationPage === 1" (click)="applicationPage = applicationPage - 1">Previous</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="applicationPage === applicationPageCount" (click)="applicationPage = applicationPage + 1">Next</button>
+  </nav></section>

@@ -227,8 +227,12 @@ export class TrackApplication implements OnInit {
           link.remove();
           URL.revokeObjectURL(url);
         },
-        error: () => {
-          this.notificationService.show('Generated licence not found for this application.', 'warning');
+        error: (err) => {
+          if (err?.status === 404 && app.applicationNumber) {
+            this.router.navigate(['/trader/licence-certificate', app.applicationNumber], { queryParams: { download: '1' } });
+            return;
+          }
+          this.notificationService.show('Unable to download the licence. Please try again.', 'warning');
         }
       });
   }

@@ -812,7 +812,7 @@ export class UsersRoles implements OnInit, OnDestroy {
   }
 
   trackByToast(_: number, t: Toast): number { return t.id; }
-  trackByUser(_: number, u: LoginMaster): number { return this.resolveUserId(u); }
+  trackByUser = (_: number, u: LoginMaster): number => this.resolveUserId(u);
 
   private resolveUserId(user: Partial<LoginMaster> | null | undefined): number {
     return Number(user?.loginID ?? user?.loginId ?? user?.id ?? 0);

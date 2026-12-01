@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
@@ -89,6 +90,7 @@ export class Inspection implements OnDestroy {
     private inspectionservice: InspectionService,
     private tokenservice: TokenService,
     private cdr:ChangeDetectorRef,
+    private http: HttpClient,
      @Inject(PLATFORM_ID) private platformId: Object
   ) {}
 
@@ -103,6 +105,27 @@ export class Inspection implements OnDestroy {
     this.loadSavedInspectionPhotos();
   }
 
+  paymentStatus: any = null;
+  paymentStatusLoading = false;
+
+  checkPaymentStatus(): void {
+    const id = this.licenceApplicationDetails?.licenceApplicationID;
+    if (!id || this.paymentStatusLoading) return;
+    this.paymentStatusLoading = true;
+    this.paymentStatus = null;
+    this.http.get<any>(`/api/api/payment/check-status/submitted/${id}`).subscribe({
+      next: result => {
+        this.paymentStatus = result;
+        this.paymentStatusLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: err => {
+        this.paymentStatus = { error: err?.error?.message || err?.error?.Message || 'Unable to check payment status.' };
+        this.paymentStatusLoading = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
   //#region To load Map
 
   //#endregion

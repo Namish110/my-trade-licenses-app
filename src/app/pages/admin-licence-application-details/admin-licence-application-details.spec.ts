@@ -45,6 +45,15 @@ describe('AdminLicenceApplicationDetails', () => {
     expect(component).toBeTruthy();
   });
 
+  it('checks payment using the submitted application route', async () => {
+    await setup('zoneapprover');
+    http.expectOne((r) => r.url === appUrl).flush(details(7, 'Inspected'));
+    component.checkPaymentStatus();
+    const request = http.expectOne('/api/api/payment/check-status/submitted/55');
+    expect(request.request.method).toBe('GET');
+    request.flush({ txnId: 'TXN-1', gatewayStatus: 'success' });
+    expect(component.paymentStatus.gatewayStatus).toBe('success');
+  });
   it('rejects remarks the API would refuse, without calling it', async () => {
     await setup('zoneapprover');
     http.expectOne((r) => r.url === appUrl).flush(details(7, 'Inspected'));

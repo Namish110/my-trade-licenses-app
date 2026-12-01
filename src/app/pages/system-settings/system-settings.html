@@ -6,11 +6,22 @@
   </div>
 </div>
 
+<div class="card">
+  <h3>Licence Validity</h3>
+  <p>Validity starts on approval. Changing this updates existing and new licences with an approval date, including renewals; previously paid terms can change. Licences without a recorded approval date keep their existing expiry.</p>
+  <div class="form-row">
+    <label for="validityYears">Validity in years</label>
+    <input id="validityYears" type="number" min="1" max="99" step="1" [(ngModel)]="validityYears" [disabled]="validityLoading || validitySaving || !validityAvailable" />
+  </div>
+  <p class="text-danger" *ngIf="validityError" role="alert">{{ validityError }}</p>
+  <p class="text-success" *ngIf="validityMessage" role="status">{{ validityMessage }}</p>
+  <button type="button" class="btn btn-primary" [disabled]="validityLoading || validitySaving || !validityAvailable" (click)="saveValidity()">{{ validitySaving ? 'Saving...' : 'Save validity' }}</button>
+</div>
 <div class="alert alert-warning d-flex gap-2 align-items-start" role="status" *ngIf="!isConfigurable">
   <i class="bi bi-exclamation-triangle-fill mt-1"></i>
   <div>
     <strong>Not available yet.</strong>
-    These settings are not connected to the server, so they cannot be viewed or changed here.
+    The workflow, reminder and escalation settings below are not connected to the server, so they cannot be changed here.
     The current approval workflow, renewal reminders and escalations are controlled by the server configuration.
   </div>
 </div>

@@ -17,7 +17,7 @@
           </div>
           <div>
             Valid until {{ r.validUpto | date: 'dd MMM yyyy' }} · renewal period
-            <strong>{{ r.renewalFrom | date: 'dd MMM yyyy' }} – {{ r.renewalTo | date: 'dd MMM yyyy' }}</strong>
+            <strong>{{ r.validityYears ? 'starts on approval' : ((r.renewalFrom | date: 'dd MMM yyyy') + ' – ' + (r.renewalTo | date: 'dd MMM yyyy')) }}</strong>
             ({{ r.years }} year{{ r.years > 1 ? 's' : '' }})
           </div>
           <div class="small mt-1">
@@ -214,6 +214,28 @@
           <div class="col-md-3"><input class="form-control" placeholder="Street Name *" id="street" [(ngModel)]="tradeLicenseApplicationDetails.address1" [readonly]="isRenewal"></div>
           <div class="col-md-3"><input class="form-control" placeholder="Area Name *" id="area" [(ngModel)]="tradeLicenseApplicationDetails.address2" [readonly]="isRenewal"></div>
           <div class="col-md-3"><input class="form-control" placeholder="Pincode *" id="pincode" [(ngModel)]="tradeLicenseApplicationDetails.pincode" [readonly]="isRenewal"></div>
+        </div>
+
+        <h5 class="section-title mt-4">Property Identification</h5>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label>PID Number</label>
+            <input class="form-control" placeholder="Enter PID Number" id="pidNumber"
+                   [(ngModel)]="tradeLicenseApplicationDetails.pidNumber"
+                   pattern="[a-zA-Z0-9\-/]*" maxlength="50">
+          </div>
+          <div class="col-md-4">
+            <label>Khatha Number</label>
+            <input class="form-control" placeholder="Enter Khatha Number" id="khathaNumber"
+                   [(ngModel)]="tradeLicenseApplicationDetails.khathaNumber"
+                   pattern="[a-zA-Z0-9\-/]*" maxlength="50">
+          </div>
+          <div class="col-md-4">
+            <label>Survey Number</label>
+            <input class="form-control" placeholder="Enter Survey Number" id="surveyNumber"
+                   [(ngModel)]="tradeLicenseApplicationDetails.surveyNumber"
+                   pattern="[a-zA-Z0-9\-/]*" maxlength="50">
+          </div>
         </div>
 
         <div class="text-end mt-4">
@@ -429,7 +451,7 @@
           <div class="col-md-4" *ngIf="renewal as r">
             <label>Renewal Period</label>
             <input class="form-control" readonly
-              [value]="(r.renewalFrom | date: 'dd MMM yyyy') + ' – ' + (r.renewalTo | date: 'dd MMM yyyy') + ' (' + r.years + (r.years > 1 ? ' years)' : ' year)')">
+              [value]="r.validityYears ? 'Starts on approval' : ((r.renewalFrom | date: 'dd MMM yyyy') + ' – ' + (r.renewalTo | date: 'dd MMM yyyy') + ' (' + r.years + (r.years > 1 ? ' years)' : ' year)'))">
           </div>  
         </div>
 

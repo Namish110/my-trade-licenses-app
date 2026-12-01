@@ -30,6 +30,47 @@
   </div>
 
   <!-- Full details (read-only): applicant, address, GBA ward, trades, payments, progress -->
+  <div class="card section-card" *ngIf="licenceApplicationDetails?.licenceApplicationID">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+      Payment Gateway Status
+      <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="paymentStatusLoading" (click)="checkPaymentStatus()">
+        {{ paymentStatusLoading ? 'Checking...' : 'Check Payment Status' }}
+      </button>
+    </div>
+    <div class="card-body" *ngIf="paymentStatus">
+      <div *ngIf="paymentStatus.Error || paymentStatus.error" class="text-danger">{{ paymentStatus.Error || paymentStatus.error }}</div>
+      <div *ngIf="!paymentStatus.Error && !paymentStatus.error" class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label fw-bold">Transaction ID</label>
+          <p class="mb-0">{{ paymentStatus.TxnId || paymentStatus.txnId }}</p>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-bold">Local Status</label>
+          <p class="mb-0">
+            <span class="badge" [ngClass]="{
+              'bg-success': (paymentStatus.LocalStatus || paymentStatus.localStatus) === 'SUCCESS',
+              'bg-danger': (paymentStatus.LocalStatus || paymentStatus.localStatus) === 'FAILURE',
+              'bg-warning text-dark': (paymentStatus.LocalStatus || paymentStatus.localStatus) !== 'SUCCESS' && (paymentStatus.LocalStatus || paymentStatus.localStatus) !== 'FAILURE'
+            }">{{ paymentStatus.LocalStatus || paymentStatus.localStatus }}</span>
+          </p>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-bold">Gateway Status</label>
+          <p class="mb-0">
+            <span class="badge" [ngClass]="{
+              'bg-success': (paymentStatus.GatewayStatus || paymentStatus.gatewayStatus) === 'success',
+              'bg-danger': (paymentStatus.GatewayStatus || paymentStatus.gatewayStatus) === 'failure',
+              'bg-warning text-dark': (paymentStatus.GatewayStatus || paymentStatus.gatewayStatus) !== 'success' && (paymentStatus.GatewayStatus || paymentStatus.gatewayStatus) !== 'failure'
+            }">{{ paymentStatus.GatewayStatus || paymentStatus.gatewayStatus }}</span>
+          </p>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-bold">Amount</label>
+          <p class="mb-0">{{ paymentStatus.Amount || paymentStatus.amount | currency:'INR' }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
   <app-application-full-details
     *ngIf="licenceApplicationDetails?.licenceApplicationID"
     [licenceApplicationId]="licenceApplicationDetails?.licenceApplicationID">
@@ -267,7 +308,7 @@
           </div>
         </div>
 
-        <!-- Newly added photos (not yet uploaded) — Health Supervisor only -->
+        <!-- Newly added photos (not yet uploaded) Ã¢â‚¬â€ Health Supervisor only -->
         <ng-container *ngIf="!isSeniorApprover">
           <div
             class="col-md-3 col-sm-4 col-6"
@@ -366,13 +407,7 @@
     <button *ngIf="!isSeniorApprover" class="btn btn-success" [disabled]="isSubmitting" (click)="submitProcessAction(7)">
       Inspected
     </button>
-    <!-- Inspector may forward directly to the higher authority (senior approver can approve it:
-         GBA_SeniorApprovalRule_Fix.sql accepts INSPECTED or FORWARD before approval). -->
-    <button *ngIf="!isSeniorApprover" class="btn btn-warning text-dark" [disabled]="isSubmitting" (click)="submitProcessAction(6)">
-      Recommend
-    </button>
-
-    <button *ngIf="isSeniorApprover" class="btn btn-success" [disabled]="isSubmitting" (click)="submitProcessAction(3)">
+<button *ngIf="isSeniorApprover" class="btn btn-success" [disabled]="isSubmitting" (click)="submitProcessAction(3)">
       Approved
     </button>
     <button *ngIf="isSeniorApprover" class="btn btn-danger" [disabled]="isSubmitting" (click)="submitProcessAction(4)">

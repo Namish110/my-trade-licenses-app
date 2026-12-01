@@ -386,6 +386,9 @@ autoDetectCurrentLocation() {
           ['Assembly Constituency', this.selectedGbaWard
             ? `${this.selectedGbaWard.assemblyNo} - ${this.selectedGbaWard.assemblyName}` : '-'],
           ['Trade Address', this.previewAddress],
+          ['PID Number', v(d.pidNumber)],
+          ['Khatha Number', v(d.khathaNumber)],
+          ['Survey Number', v(d.surveyNumber)],
         ],
       },
       {

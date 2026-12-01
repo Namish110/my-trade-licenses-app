@@ -110,6 +110,16 @@ describe('Inspection', () => {
       fixture.detectChanges();
     });
 
+    it('checks the submitted payment and hides Recommend for the inspector', () => {
+      component.checkPaymentStatus();
+      const request = http.expectOne('/api/api/payment/check-status/submitted/55');
+      request.flush({ gatewayStatus: 'success', txnId: 'TXN-1' });
+      fixture.detectChanges();
+      expect(component.paymentStatus.gatewayStatus).toBe('success');
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).toContain('Payment Gateway Status');
+      expect(text).not.toContain('Recommend');
+    });
     it('blocks remarks the API would reject before calling it', () => {
       const notify = vi.spyOn(TestBed.inject(NotificationService), 'show');
       component.remarks = 'Checked 12/03';

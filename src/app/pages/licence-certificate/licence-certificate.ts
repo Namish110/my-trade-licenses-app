@@ -352,7 +352,12 @@ export class LicenceCertificate {
           this.viewModel = this.buildViewModelFromCertificate(record);
           this.loading = false;
           this.errorMessage = '';
-          this.resolveDocumentTemplate(record, () => this.tryAutoSaveForAdmin());
+          this.resolveDocumentTemplate(record, () => {
+            this.tryAutoSaveForAdmin();
+            if (!this.isStaffView && this.route.snapshot.queryParamMap.get('download') === '1') {
+              void this.downloadCertificatePdf();
+            }
+          });
         },
         error: () => {
           if (this.loading) {
@@ -506,7 +511,7 @@ export class LicenceCertificate {
       applicationNo: record.applicationNumber || '-',
       financialYear: record.financialYear || '-',
       applicantName: record.applicantName || '-',
-      licenceDate: this.formatDate(record.licenceFromDate),
+      licenceDate: this.formatDate(record.licenceIssuedOn || record.licenceFromDate),
       tradeName: record.tradeName || '-',
       tradeAddress: record.tradeAddress || '-',
       sanctionedPower: '-',

@@ -30,6 +30,7 @@ export class RenewLicense implements OnInit {
 
   loading = true;
   loadError = '';
+  validityYears: number | null = null;
   renewalEnabled = true;
   licences: RenewableLicence[] = [];
 
@@ -52,6 +53,7 @@ export class RenewLicense implements OnInit {
       .pipe(finalize(() => { this.loading = false; this.cdr.markForCheck(); }))
       .subscribe({
         next: (res) => {
+          this.validityYears = res?.validityYears ?? null;
           this.renewalEnabled = !!res?.renewalEnabled;
           this.licences = res?.licences ?? [];
           for (const l of this.licences) {
@@ -74,6 +76,7 @@ export class RenewLicense implements OnInit {
 
   /** Year choices: the minimum the licence needs and a few more (the API checks the minimum). */
   yearOptions(lic: RenewableLicence): number[] {
+    if (this.validityYears) return [this.validityYears];
     const min = Math.max(1, lic.minimumYears || 1);
     return [min, min + 1, min + 2, min + 3, min + 4];
   }
@@ -186,7 +189,13 @@ export class RenewLicense implements OnInit {
           link.remove();
           URL.revokeObjectURL(url);
         },
-        error: () => this.notifications.show('The licence certificate is not available yet. Please contact the GBA office.', 'warning'),
+        error: (err) => {
+          if (err?.status === 404 && name) {
+            this.router.navigate(['/trader/licence-certificate', name], { queryParams: { download: '1' } });
+            return;
+          }
+          this.notifications.show('The licence certificate is not available yet. Please contact the GBA office.', 'warning');
+        },
       });
   }
 
