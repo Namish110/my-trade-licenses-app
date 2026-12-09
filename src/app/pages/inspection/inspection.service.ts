@@ -163,5 +163,22 @@ export class InspectionService {
     return this.http.post(`${this.baseUrl}/licence-documents/save-update`, payload);
   }
 
+  getActiveDocumentTypes() {
+    return this.http.get<any[]>(`${this.baseUrl}/master-documents/active`);
+  }
+
+  updateGeolocation(payload: {
+    licenceApplicationID: number;
+    latitude: number;
+    longitude: number;
+    roadID: string;
+    roadWidthMtrs: number;
+    roadCategoryCode: string;
+    roadCategory: string;
+    loginID: number;
+  }) {
+    return this.http.post(`${this.baseUrl}/geolocation/confirm-save`, payload);
+  }
+
 }
 

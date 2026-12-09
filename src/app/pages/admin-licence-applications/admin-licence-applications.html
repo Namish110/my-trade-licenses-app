@@ -16,6 +16,14 @@
       (searchChange)="onSearchChanged($event)"
     ></app-admin-application-filters>
 
+    <div class="row g-3 mb-3">
+      <div class="col-sm-3"><label class="form-label" for="applicationFromDate">Submitted from</label>
+        <input id="applicationFromDate" class="form-control" type="date" [(ngModel)]="fromDate" (ngModelChange)="onDatesChanged()"></div>
+      <div class="col-sm-3"><label class="form-label" for="applicationToDate">Submitted to</label>
+        <input id="applicationToDate" class="form-control" type="date" [(ngModel)]="toDate" (ngModelChange)="onDatesChanged()"></div>
+      <div *ngIf="fromDate && toDate && fromDate > toDate" class="text-danger" role="alert">From date must be on or before to date.</div>
+    </div>
+
     <div class="alert alert-info py-2 small mb-3" role="status" *ngIf="isStatusFilterPageOnly">
       <i class="bi bi-info-circle me-1"></i>
       Status filter applies to the {{ pageSize }} records loaded on this page only; page totals are for all statuses.

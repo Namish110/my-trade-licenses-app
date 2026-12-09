@@ -1,0 +1,16 @@
+﻿<div class="container-fluid py-4">
+  <h2>Audit activity</h2>
+  <p class="text-muted">API request activity. Dates are in UTC. Anonymous requests do not identify a user. This does not show field changes or direct database activity.</p>
+  <div class="row g-3 mb-3">
+    <div class="col-md-3"><label class="form-label" for="audit-from">From date (UTC)</label><input id="audit-from" class="form-control" type="date" [(ngModel)]="fromDate"></div>
+    <div class="col-md-3"><label class="form-label" for="audit-to">To date (UTC)</label><input id="audit-to" class="form-control" type="date" [(ngModel)]="toDate"></div>
+    <div class="col-md-3"><label class="form-label" for="audit-actor">User login ID</label><input id="audit-actor" class="form-control" type="number" min="1" [(ngModel)]="actorId"></div>
+    <div class="col-md-3 d-flex align-items-end gap-2"><button class="btn btn-primary" (click)="apply()" [disabled]="loading">Search</button><button class="btn btn-outline-primary" (click)="exportPage()" [disabled]="!rows.length">Export this page</button></div>
+  </div>
+  <div *ngIf="error" class="alert alert-danger" role="alert">{{ error }}</div>
+  <p *ngIf="loading">Loading activity…</p>
+  <div class="table-responsive"><table class="table table-striped table-bordered"><thead><tr><th>Time (UTC)</th><th>User ID</th><th>Role</th><th>Method</th><th>Action route</th><th>Record ID</th><th>Status</th><th>Correlation ID</th></tr></thead>
+    <tbody><tr *ngFor="let row of rows"><td>{{ (row.occurredUtc + 'Z') | date:'yyyy-MM-dd HH:mm:ss':'UTC' }}</td><td>{{ row.actorLoginId ?? 'Anonymous' }}</td><td>{{ row.actorRole || '—' }}</td><td>{{ row.httpMethod }}</td><td>{{ row.routePattern }}</td><td>{{ row.recordId ?? '—' }}</td><td>{{ row.statusCode }}</td><td>{{ row.correlationId }}</td></tr></tbody></table></div>
+  <p *ngIf="!loading && !error && !rows.length">No activity found.</p>
+  <div class="d-flex gap-3 align-items-center"><button class="btn btn-sm btn-outline-secondary" [disabled]="page <= 1 || loading" (click)="page = page - 1; load()">Previous</button><span>Page {{ page }} · {{ total }} records</span><button class="btn btn-sm btn-outline-secondary" [disabled]="page * pageSize >= total || loading" (click)="page = page + 1; load()">Next</button></div>
+</div>

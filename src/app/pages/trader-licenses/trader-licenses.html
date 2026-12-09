@@ -195,6 +195,12 @@
           <span aria-hidden="true">|</span>
           <button type="button" class="link-btn" (click)="continueApplication(app.licenceApplicationID)">Continue &amp; Pay</button>
         </ng-container>
+        <ng-container *ngIf="isDraft(app.applicationStatus) && !app.isSubmittedId && !app.awaitingSubmission">
+          <span aria-hidden="true">|</span>
+          <button type="button" class="link-btn text-danger" [disabled]="deletingId !== null" (click)="deleteDraft(app)">
+            {{ deletingId === app.licenceApplicationID ? 'Deleting…' : 'Delete draft' }}
+          </button>
+        </ng-container>
         <ng-container *ngIf="app.awaitingSubmission">
           <span aria-hidden="true">|</span>
           <button type="button" class="link-btn" [disabled]="completingId === app.licenceApplicationID" (click)="completeSubmission(app)">

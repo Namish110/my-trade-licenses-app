@@ -84,6 +84,8 @@ export class ApplicationWiseLicenses implements OnInit {
     zoneId: null as number | null,
     wardId: null as number | null,
     applicationNumber: '',
+    fromDate: '',
+    toDate: '',
     pageNumber: 1,
     pageSize: 10
   };
@@ -136,7 +138,7 @@ export class ApplicationWiseLicenses implements OnInit {
 
   get hasActiveFilters(): boolean {
     return !!(this.filters.corporationId || this.filters.zoneId || this.filters.wardId ||
-      this.filters.applicationNumber.trim());
+      this.filters.applicationNumber.trim() || this.filters.fromDate || this.filters.toDate);
   }
 
   private get query(): ApplicationReportQuery {
@@ -144,7 +146,9 @@ export class ApplicationWiseLicenses implements OnInit {
       corporationId: this.filters.corporationId,
       zoneId: this.filters.zoneId,
       wardId: this.filters.wardId,
-      applicationNumber: this.filters.applicationNumber
+      applicationNumber: this.filters.applicationNumber,
+      fromDate: this.filters.fromDate,
+      toDate: this.filters.toDate
     };
   }
 
@@ -193,7 +197,7 @@ export class ApplicationWiseLicenses implements OnInit {
   /** Real status counts for the selected corporation / zone / ward (not just the rows on this page). */
   private loadStatusCounts(): void {
     this.statusCounts = null;
-    if (this.filters.applicationNumber.trim()) {
+    if (this.filters.applicationNumber.trim() || this.filters.fromDate || this.filters.toDate) {
       // The dashboard action cannot filter by application number: don't show counts for a different scope
       this.buildStatusSummary();
       return;
@@ -251,6 +255,7 @@ export class ApplicationWiseLicenses implements OnInit {
   /* ===================== FILTERS ===================== */
 
   applyFilters() {
+    if (this.filters.fromDate && this.filters.toDate && this.filters.fromDate > this.filters.toDate) return;
     this.filters.pageNumber = 1;
     this.loadData();
   }
@@ -262,6 +267,8 @@ export class ApplicationWiseLicenses implements OnInit {
       zoneId: null,
       wardId: null,
       applicationNumber: '',
+      fromDate: '',
+      toDate: '',
       pageNumber: 1,
       pageSize: this.filters.pageSize
     };

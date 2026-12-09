@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, afterNextRender, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, afterNextRender, inject, signal, OnDestroy } from '@angular/core';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,7 +24,7 @@ const PORTAL_SUBTITLES: Record<string, string> = {
   templateUrl: './dashboard-layout.html',
   styleUrl: './dashboard-layout.css',
 })
-export class DashboardLayout {
+export class DashboardLayout implements OnDestroy {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly tokenService = inject(TokenService);
@@ -36,6 +36,11 @@ export class DashboardLayout {
   readonly isMobileMenuOpen = signal(false);
   readonly isMobile = signal(false);
   readonly isWorkflowMenuOpen = signal(false);
+
+  readonly sessionTimeLeft = signal('');
+  readonly sessionWarning = signal(false);
+  readonly sessionCritical = signal(false);
+  private sessionTimerInterval: any;
 
   role = '';
   userFullName = '';
@@ -60,6 +65,43 @@ export class DashboardLayout {
     this.userEmailID = this.tokenService.getUserEmail();
     this.userFullName = this.tokenService.getUserFullName();
     this.syncWorkflowMenu(this.router.url);
+
+    this.tokenService.startTokenTimer();
+    this.startSessionCountdown();
+  }
+
+  ngOnDestroy() {
+    if (this.sessionTimerInterval) {
+      clearInterval(this.sessionTimerInterval);
+    }
+  }
+
+  private startSessionCountdown(): void {
+    this.updateSessionTime();
+    this.sessionTimerInterval = setInterval(() => this.updateSessionTime(), 1000);
+  }
+
+  private updateSessionTime(): void {
+    const expiry = this.tokenService.getTokenExpiry();
+    if (!expiry) {
+      this.sessionTimeLeft.set('--:--');
+      return;
+    }
+    const remaining = expiry - Date.now();
+    if (remaining <= 0) {
+      this.sessionTimeLeft.set('00:00');
+      this.sessionWarning.set(true);
+      this.sessionCritical.set(true);
+      return;
+    }
+    const totalSeconds = Math.floor(remaining / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    this.sessionTimeLeft.set(
+      `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+    );
+    this.sessionWarning.set(minutes < 5);
+    this.sessionCritical.set(minutes < 1);
   }
 
   get normalizedRole(): string {

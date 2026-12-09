@@ -1,0 +1,168 @@
+<div class="reconciliation-page">
+
+  <div class="page-header">
+    <div>
+      <h2>Payment Reconciliation</h2>
+      <p class="subtitle">Verify and update stuck payment statuses from Easebuzz gateway</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" (click)="loadPayments()" [disabled]="isLoading">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+      <button class="btn btn-warning" (click)="fixPaidNotSubmitted()" [disabled]="isFixing || isLoading">
+        <i class="bi bi-bandaid"></i>
+        {{ isFixing ? 'Fixing...' : 'Fix Paid Not Submitted' }}
+      </button>
+      <button class="btn btn-primary" (click)="reconcileAll()" [disabled]="isReconciling || isLoading">
+        <i class="bi bi-check2-all"></i>
+        {{ isReconciling ? 'Reconciling...' : 'Reconcile All Stuck' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Success message -->
+  <div class="alert alert-success" *ngIf="reconcileSuccess">
+    <i class="bi bi-check-circle-fill"></i>
+    {{ reconcileSuccess }}
+    <button class="alert-close" (click)="reconcileSuccess = ''">&times;</button>
+  </div>
+
+  <!-- Error message -->
+  <div class="alert alert-danger" *ngIf="reconcileError">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    {{ reconcileError }}
+    <button class="alert-close" (click)="reconcileError = ''">&times;</button>
+  </div>
+
+  <!-- Reconcile results -->
+  <div class="results-panel" *ngIf="reconcileResults.length > 0">
+    <h4>Reconciliation Results</h4>
+    <div class="results-table-wrap">
+      <table class="data-table results-table">
+        <thead>
+          <tr>
+            <th>TxnId</th>
+            <th>App ID</th>
+            <th>Action</th>
+            <th>Gateway Status</th>
+            <th>Application Submitted</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of reconcileResults" [class.row-success]="r.gatewayStatus === 'success'">
+            <td class="mono">{{ r.txnId }}</td>
+            <td>{{ r.appId }}</td>
+            <td>
+              <span class="badge" [ngClass]="{
+                'badge-success': r.action === 'updated' && r.gatewayStatus === 'success',
+                'badge-warning': r.action === 'updated' && r.gatewayStatus !== 'success',
+                'badge-secondary': r.action === 'skipped',
+                'badge-danger': r.action === 'error'
+              }">{{ r.action }}</span>
+            </td>
+            <td>{{ r.gatewayStatus || '-' }}</td>
+            <td>
+              <span class="badge badge-success" *ngIf="r.submitted === true">Yes</span>
+              <span class="badge badge-danger" *ngIf="r.submitted === false">Failed</span>
+              <span *ngIf="r.submitted == null">-</span>
+            </td>
+            <td>{{ r.submitDetails || r.reason || '-' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-bar">
+    <div class="filter-group">
+      <label>Status</label>
+      <select [(ngModel)]="statusFilter">
+        <option value="">All</option>
+        <option value="INITIATED">INITIATED (Stuck)</option>
+        <option value="SUCCESS">SUCCESS</option>
+        <option value="FAILURE">FAILURE</option>
+        <option value="USERCANCELLED">CANCELLED</option>
+      </select>
+    </div>
+    <div class="filter-group search-group">
+      <label>Search</label>
+      <input type="text" [(ngModel)]="searchText" placeholder="TxnId or Application ID...">
+    </div>
+    <div class="filter-info">
+      Showing {{ filteredPayments.length }} of {{ payments.length }} payments
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Loading payment records...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="empty-state" *ngIf="!isLoading && loadError">
+    <i class="bi bi-exclamation-triangle"></i>
+    <p>{{ loadError }}</p>
+    <button class="btn btn-outline" (click)="loadPayments()">Try Again</button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap" *ngIf="!isLoading && !loadError">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>TxnId</th>
+          <th>App ID</th>
+          <th>Corp</th>
+          <th>Amount (Rs.)</th>
+          <th>Payment Stage</th>
+          <th>Gateway Status</th>
+          <th>Created</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of filteredPayments; let i = index">
+          <td>{{ i + 1 }}</td>
+          <td class="mono">{{ p.txnId }}</td>
+          <td>{{ p.licenceApplicationId }}</td>
+          <td>{{ p.corporationId }}</td>
+          <td class="amount">{{ p.amount | number:'1.2-2' }}</td>
+          <td>
+            <span class="badge" [ngClass]="getStatusClass(p.paymentStage)">{{ p.paymentStage }}</span>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="getStatusClass(p.gatewayStatus)">{{ p.gatewayStatus }}</span>
+          </td>
+          <td>{{ p.createdOn | date:'dd-MMM-yyyy HH:mm' }}</td>
+          <td>
+            <button
+              class="btn btn-sm btn-verify"
+              (click)="reconcileSingle(p.txnId)"
+              [disabled]="isReconcilingSingle === p.txnId"
+              *ngIf="p.paymentStage === 'INITIATED'">
+              <i class="bi" [class.bi-arrow-repeat]="isReconcilingSingle !== p.txnId" [class.bi-hourglass-split]="isReconcilingSingle === p.txnId"></i>
+              {{ isReconcilingSingle === p.txnId ? 'Checking...' : 'Verify & Update' }}
+            </button>
+            <button
+              class="btn btn-sm btn-submit"
+              (click)="forceSubmit(p.licenceApplicationId)"
+              [disabled]="isForceSubmitting === p.licenceApplicationId"
+              *ngIf="p.paymentStage === 'SUCCESS'">
+              <i class="bi" [class.bi-send-check]="isForceSubmitting !== p.licenceApplicationId" [class.bi-hourglass-split]="isForceSubmitting === p.licenceApplicationId"></i>
+              {{ isForceSubmitting === p.licenceApplicationId ? 'Submitting...' : 'Force Submit' }}
+            </button>
+            <span class="text-muted" *ngIf="p.paymentStage !== 'INITIATED' && p.paymentStage !== 'SUCCESS'">—</span>
+          </td>
+        </tr>
+        <tr *ngIf="filteredPayments.length === 0">
+          <td colspan="9" class="empty-row">No payments found matching the criteria</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>

@@ -202,3 +202,16 @@ html {
   transform: translateY(0);
   pointer-events: auto;
 }
+
+.brand-icon img,
+.footer-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.brand-icon, .footer-icon {
+  flex-shrink: 0;
+  background: transparent;
+}

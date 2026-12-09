@@ -4,7 +4,7 @@
 // on the API server only (ReCaptcha__SecretKey), never here.
 export const environment = {
   production: true,
-  recaptchaSiteKey: '6LeGfJssAAAAAM402yuBwyz8twIydBEnRjt62hxT',
-  captchaEnabled: true,
+  recaptchaSiteKey: '6LetsjsuAAAAAOFEFMZcsw7AvNkx44_xHUUV-NAw',
+  captchaEnabled: false,
   captchaToken: '',
 };

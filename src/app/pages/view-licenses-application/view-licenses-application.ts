@@ -1,3 +1,4 @@
+import { ApplicationEnteredDetails } from '../../shared/components/application-entered-details/application-entered-details';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,11 +11,11 @@ import { ApplicationView, ViewLicensesApplicationService } from './view-licenses
 import { NotificationService } from '../../shared/components/notification/notification.service';
 import { acknowledgementBlocker } from '../../shared/utils/gba-document.mapper';
 import { findCorporationTemplate } from '../../core/config/corporation-templates.config';
-import { buildApplicationPreviewPdf, PreviewApplicationData, PreviewDocument } from '../../shared/utils/pdf-preview.util';
+import { buildApplicationPreviewPdf, buildPreviewData, PreviewApplicationData, PreviewDocument } from '../../shared/utils/pdf-preview.util';
 
 @Component({
   selector: 'app-view-licenses-application',
-  imports: [CommonModule, FormsModule, RouterModule, GoogleMapsModule],
+  imports: [CommonModule, FormsModule, RouterModule, GoogleMapsModule, ApplicationEnteredDetails],
   templateUrl: './view-licenses-application.html',
   styleUrl: './view-licenses-application.css',
 })
@@ -203,27 +204,7 @@ export class ViewLicensesApplication {
     const app = this.app;
     const v = this.view;
 
-    const data: PreviewApplicationData = {
-      applicationNumber: v.final?.applicationNumber || app.applicationNumber || '—',
-      applicantName: app.applicantName || '—',
-      tradeName: app.tradeName || '—',
-      mobileNumber: app.mobileNumber || '—',
-      emailID: app.emailID || '—',
-      address: this.address,
-      wardName: app.wardName || '—',
-      zoneName: v.extra?.zoneName || '—',
-      mohName: app.mohName || '—',
-      gstNumber: app.GSTNumber || app.gstNumber || '—',
-      panNumber: app.PANNumber || app.panNumber || '—',
-      statusName: this.statusName,
-      submittedOn: v.final?.applicationSubmitDate
-        ? new Date(v.final.applicationSubmitDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-        : '—',
-      trades: v.trades,
-      totalFee: v.fees.totalTradeFee,
-      amountPaid: v.fees.amountPaid,
-      gba: v.gba,
-    };
+    const data = buildPreviewData(v);
 
     const pdfDocs = (v.documents || []).filter(d => d.ApplicationDocumentID);
     if (pdfDocs.length === 0) {

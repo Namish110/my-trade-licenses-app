@@ -1,3 +1,4 @@
+import { ApplicationEnteredDetails } from '../application-entered-details/application-entered-details';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { Router } from '@angular/router';
@@ -9,7 +10,7 @@ import {
 } from '../../../pages/view-licenses-application/view-licenses-application.service';
 import { acknowledgementBlocker } from '../../utils/gba-document.mapper';
 import { findCorporationTemplate } from '../../../core/config/corporation-templates.config';
-import { buildApplicationPreviewPdf, PreviewApplicationData, PreviewDocument } from '../../utils/pdf-preview.util';
+import { buildApplicationPreviewPdf, buildPreviewData, PreviewApplicationData, PreviewDocument } from '../../utils/pdf-preview.util';
 
 /**
  * Read-only "Full Application Details" for officer screens (inspector, zone approver, senior
@@ -20,7 +21,7 @@ import { buildApplicationPreviewPdf, PreviewApplicationData, PreviewDocument } f
 @Component({
   selector: 'app-application-full-details',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ApplicationEnteredDetails],
   templateUrl: './application-full-details.html',
   styleUrl: './application-full-details.css',
 })
@@ -142,27 +143,7 @@ export class ApplicationFullDetails implements OnChanges {
     const v = this.view;
     const address = this.address;
 
-    const data: PreviewApplicationData = {
-      applicationNumber: v.final?.applicationNumber || app.applicationNumber || '—',
-      applicantName: app.applicantName || '—',
-      tradeName: app.tradeName || '—',
-      mobileNumber: app.mobileNumber || '—',
-      emailID: app.emailID || '—',
-      address,
-      wardName: app.wardName || '—',
-      zoneName: v.extra?.zoneName || '—',
-      mohName: app.mohName || '—',
-      gstNumber: app.GSTNumber || app.gstNumber || '—',
-      panNumber: app.PANNumber || app.panNumber || '—',
-      statusName: this.statusName,
-      submittedOn: v.final?.applicationSubmitDate
-        ? new Date(v.final.applicationSubmitDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-        : '—',
-      trades: v.trades,
-      totalFee: v.fees.totalTradeFee,
-      amountPaid: v.fees.amountPaid,
-      gba: v.gba,
-    };
+    const data = buildPreviewData(v);
 
     const pdfDocs = (v.documents || []).filter(d => d.ApplicationDocumentID);
     if (pdfDocs.length === 0) {

@@ -16,7 +16,7 @@
       </button>
 
       <div class="logo-box">
-        <i class="bi bi-building"></i>
+        <img src="templates/gba/gba-logo.png" alt="Greater Bengaluru Authority logo" class="gba-brand-logo">
       </div>
 
       <div class="brand-text">
@@ -26,6 +26,12 @@
     </div>
 
     <div class="topbar-right">
+      <div class="session-timer"
+           [class.session-warning]="sessionWarning()"
+           [class.session-critical]="sessionCritical()">
+        <i class="bi bi-clock"></i>
+        <span>{{ sessionTimeLeft() }}</span>
+      </div>
       <div class="user-chip">
         <span class="avatar" aria-hidden="true">{{ initials }}</span>
         <div class="user-info">
@@ -57,6 +63,8 @@
           <i class="bi bi-speedometer2"></i>
           <span>Dashboard</span>
         </a>
+
+        <a class="menu-item" routerLink="/admin/audit-activity" routerLinkActive="active"><i class="bi bi-clock-history"></i><span>Audit Activity</span></a>
 
         <a class="menu-item" routerLink="/admin/user-roles" routerLinkActive="active">
           <i class="bi bi-people"></i>
@@ -105,6 +113,11 @@
           </div>
         </div>
 
+        <a class="menu-item" routerLink="/admin/document-types" routerLinkActive="active">
+          <i class="bi bi-file-earmark-text"></i>
+          <span>Document Types</span>
+        </a>
+
         <a class="menu-item" routerLink="/admin/master-data-compliance" routerLinkActive="active">
           <i class="bi bi-database"></i>
           <span>Master Data</span>
@@ -113,6 +126,11 @@
         <a class="menu-item" routerLink="/admin/master-office-designation" routerLinkActive="active">
           <i class="bi bi-building"></i>
           <span>Office & Designation</span>
+        </a>
+
+        <a class="menu-item" routerLink="/admin/payment-reconciliation" routerLinkActive="active">
+          <i class="bi bi-credit-card-2-back"></i>
+          <span>Payment Reconciliation</span>
         </a>
 
         <a class="menu-item" routerLink="/admin/licence-certificate-lookup" routerLinkActive="active">

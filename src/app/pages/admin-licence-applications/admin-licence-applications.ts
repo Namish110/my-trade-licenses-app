@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { NotificationService } from '../../shared/components/notification/notification.service';
 import { ChangeDetectorRef, Component, OnDestroy, inject } from '@angular/core';
 import { forkJoin, Subscription } from 'rxjs';
@@ -10,7 +11,7 @@ import { GbaCorporation, MLCConstituency, Ward, Zones } from '../../core/models/
 
 @Component({
   selector: 'app-admin-licence-applications',
-  imports: [CommonModule, AdminApplicationFiltersComponent, AdminApplicationTableComponent],
+  imports: [CommonModule, FormsModule, AdminApplicationFiltersComponent, AdminApplicationTableComponent],
   templateUrl: './admin-licence-applications.html',
   styleUrl: './admin-licence-applications.css',
 })
@@ -32,6 +33,8 @@ export class AdminLicenceApplications implements OnDestroy {
   selectedWardId: number | null = null;
   selectedStatus = '';
   searchText = '';
+  fromDate = '';
+  toDate = '';
   statusOptions: string[] = [];
 
   totalRecords = 0;
@@ -117,6 +120,12 @@ export class AdminLicenceApplications implements OnDestroy {
     }, 350);
   }
 
+  onDatesChanged(): void {
+    if (this.fromDate && this.toDate && this.fromDate > this.toDate) return;
+    this.pageNumber = 1;
+    this.loadAdminApplications();
+  }
+
   onPageChanged(page: number): void {
     this.pageNumber = page;
     this.loadAdminApplications();
@@ -153,6 +162,8 @@ export class AdminLicenceApplications implements OnDestroy {
     const currentRequest = ++this.requestId;
 
     const query = {
+      fromDate: this.fromDate || null,
+      toDate: this.toDate || null,
       corporationId: this.selectedCorporationId,
       zoneId: this.selectedZoneId,
       mohId: this.selectedMohId,

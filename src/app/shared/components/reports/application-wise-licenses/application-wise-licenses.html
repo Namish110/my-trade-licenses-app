@@ -120,6 +120,9 @@
       </div>
 
 
+      <div class="filter-field"><label for="aw-from">Submitted from</label><input id="aw-from" type="date" [(ngModel)]="filters.fromDate" (ngModelChange)="applyFilters()"></div>
+      <div class="filter-field"><label for="aw-to">Submitted to</label><input id="aw-to" type="date" [(ngModel)]="filters.toDate" (ngModelChange)="applyFilters()"></div>
+      <div *ngIf="filters.fromDate && filters.toDate && filters.fromDate > filters.toDate" role="alert">From date must be on or before to date.</div>
       <!-- Application Number -->
 
       <div class="filter-field">

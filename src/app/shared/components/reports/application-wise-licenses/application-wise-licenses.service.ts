@@ -8,6 +8,8 @@ export interface ApplicationReportQuery {
   zoneId?: number | null;
   wardId?: number | null;
   applicationNumber?: string | null;
+  fromDate?: string | null;
+  toDate?: string | null;
 }
 
 @Injectable({
@@ -23,6 +25,8 @@ export class ApplicationWiseLicensesService {
   constructor(private http: HttpClient) {}
 
   private filterParams(query: ApplicationReportQuery, params = new HttpParams()): HttpParams {
+    if (query.fromDate) params = params.set('fromDate', query.fromDate);
+    if (query.toDate) params = params.set('toDate', query.toDate);
     if (query.corporationId) params = params.set('corporationId', query.corporationId);
     if (query.zoneId) params = params.set('zoneId', query.zoneId);
     if (query.wardId) params = params.set('wardId', query.wardId);

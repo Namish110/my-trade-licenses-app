@@ -3,6 +3,8 @@ import { Home } from './pages/home/home';
 import { PortalAdmin } from './pages/portal-admin/portal-admin';
 import { DashboardLayout } from './layout/dashboard-layout/dashboard-layout';
 import { ReportsDashboard } from './layout/reports-dashboard/reports-dashboard';
+import { DocumentManagement } from './pages/document-management/document-management';
+import { AuditActivity } from './pages/audit-activity/audit-activity';
 import { UsersRoles } from './pages/users-roles/users-roles';
 import { SystemSettings } from './pages/system-settings/system-settings';
 import { MasterDataCompliance } from './pages/master-data-compliance/master-data-compliance';
@@ -27,6 +29,7 @@ import { AdminLicenceApplications } from './pages/admin-licence-applications/adm
 import { AdminLicenceApplicationDetails } from './pages/admin-licence-application-details/admin-licence-application-details';
 import { PaymentSuccess } from './shared/components/payment-success/payment-success';
 import { PaymentFailed } from './shared/components/payment-failed/payment-failed';
+import { PaymentReconciliation } from './pages/payment-reconciliation/payment-reconciliation';
 import { ZoneApprovingOfficer } from './pages/zone-approving-officer/zone-approving-officer';
 import { ZoneapproverDashboard } from './layout/zoneapprover-dashboard/zoneapprover-dashboard';
 import { ApplicationWiseLicenses } from './shared/components/reports/application-wise-licenses/application-wise-licenses';
@@ -68,14 +71,17 @@ export const routes: Routes = [
       { path: 'portal-admin', component: PortalAdmin },
       { path: 'reports', component: ReportsDashboard },
       { path: 'user-roles', component: UsersRoles },
+      { path: 'audit-activity', component: AuditActivity },
       { path: 'system-settings', component: SystemSettings },
       { path: 'master-data-compliance', component: MasterDataCompliance },
+      { path: 'document-types', component: DocumentManagement },
       { path: 'master-office-designation', component: MasterOfficeDesignation },
       { path: 'licence-certificate-lookup', component: LicenceCertificateLookup },
       { path: 'licence-certificate/:licensesApplicationId', component: LicenceCertificate },
       { path: 'licence-acknowledgement/:licenceApplicationId', component: LicenceAcknowledgement },
       { path: 'licence-applications', component: AdminLicenceApplications },
       { path: 'licence-applications/:licenceApplicationId', component: AdminLicenceApplicationDetails },
+      { path: 'payment-reconciliation', component: PaymentReconciliation },
 
       // REPORT PAGES (FLAT)
       { path: 'reports/control-sheet', component: ControlSheet },

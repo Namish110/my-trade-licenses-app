@@ -103,6 +103,9 @@ export class Inspection implements OnDestroy {
     this.role = this.tokenservice.getRole();
     this.loadAppliedApproverApplicatiosn();
     this.loadSavedInspectionPhotos();
+    if (!this.isSeniorApprover) {
+      this.loadDocumentTypes();
+    }
   }
 
   paymentStatus: any = null;
@@ -213,7 +216,6 @@ export class Inspection implements OnDestroy {
   };
 
   loadLocationDetailsDetails() {
-    // Example API response
     this.inspectionservice.getgeolocationByLicensesAppId(Number(this.applicationNo)).subscribe({
       next: (res) => {
         this.loadlocationDetails = res;
@@ -221,12 +223,116 @@ export class Inspection implements OnDestroy {
           lat: Number(res.latitude),
           lng: Number(res.longitude)
         };
-
-        // Optional but safe
+        if (res.latitude != null) this.manualLatitude = String(res.latitude);
+        if (res.longitude != null) this.manualLongitude = String(res.longitude);
         this.cdr.detectChanges();
       },
       error: (err) => {
         //console.error('Error fetching location details:', err);
+      }
+    });
+  }
+
+  // ── Manual document upload (Health Supervisor only) ──
+  documentTypes: { DocumentID: number; DocumentName: string }[] = [];
+  selectedDocumentTypeId: number | null = null;
+  documentFile: File | null = null;
+  documentUploading = false;
+
+  onDocumentFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+    this.documentFile = input.files[0];
+    input.value = '';
+    this.cdr.markForCheck();
+  }
+
+  uploadDocument() {
+    if (!this.selectedDocumentTypeId || !this.documentFile) {
+      this.notificationservice.show('Select a document type and choose a file', 'warning');
+      return;
+    }
+    const licenceApplicationID =
+      this.licenceApplicationDetails?.licenceApplicationID ?? Number(this.applicationNo);
+    if (!licenceApplicationID) return;
+
+    this.documentUploading = true;
+    this.cdr.markForCheck();
+
+    const formData = new FormData();
+    formData.append('LicenceApplicationID', String(licenceApplicationID));
+    formData.append('DocumentID', String(this.selectedDocumentTypeId));
+    formData.append('file', this.documentFile, this.documentFile.name);
+
+    this.inspectionservice.saveDocument(formData).subscribe({
+      next: () => {
+        this.documentUploading = false;
+        this.documentFile = null;
+        this.selectedDocumentTypeId = null;
+        this.notificationservice.show('Document uploaded successfully', 'success');
+        this.loadDocumentDetails();
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.documentUploading = false;
+        const reason = typeof err?.error === 'string' ? err.error : (err?.error?.message || 'Upload failed');
+        this.notificationservice.show(reason, 'error');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private loadDocumentTypes() {
+    this.inspectionservice.getActiveDocumentTypes().subscribe({
+      next: (types) => {
+        this.documentTypes = Array.isArray(types) ? types : [];
+        this.cdr.markForCheck();
+      },
+      error: () => {}
+    });
+  }
+
+  // ── Manual lat/long entry (Health Supervisor only) ──
+  manualLatitude: string = '';
+  manualLongitude: string = '';
+  geoSaving = false;
+
+  saveManualGeolocation() {
+    const lat = parseFloat(this.manualLatitude);
+    const lng = parseFloat(this.manualLongitude);
+    if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      this.notificationservice.show('Enter valid latitude (-90 to 90) and longitude (-180 to 180)', 'warning');
+      return;
+    }
+    const licenceApplicationID =
+      this.licenceApplicationDetails?.licenceApplicationID ?? Number(this.applicationNo);
+    const loginId = this.tokenservice.getUserId();
+    if (!licenceApplicationID || !loginId) return;
+
+    this.geoSaving = true;
+    this.cdr.markForCheck();
+
+    this.inspectionservice.updateGeolocation({
+      licenceApplicationID,
+      latitude: lat,
+      longitude: lng,
+      roadID: this.loadlocationDetails?.roadID || '',
+      roadWidthMtrs: this.loadlocationDetails?.roadWidthMtrs || 0,
+      roadCategoryCode: this.loadlocationDetails?.roadCategoryCode || '',
+      roadCategory: this.loadlocationDetails?.roadCategory || '',
+      loginID: loginId
+    }).subscribe({
+      next: () => {
+        this.geoSaving = false;
+        this.notificationservice.show('Location saved successfully', 'success');
+        this.loadLocationDetailsDetails();
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.geoSaving = false;
+        const reason = typeof err?.error === 'string' ? err.error : (err?.error?.message || 'Failed to save location');
+        this.notificationservice.show(reason, 'error');
+        this.cdr.markForCheck();
       }
     });
   }

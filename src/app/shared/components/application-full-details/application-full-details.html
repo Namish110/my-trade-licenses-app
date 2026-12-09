@@ -70,6 +70,8 @@
         <div><label>Health Office (MOH)</label><p>{{ app.mohName || '—' }}</p></div>
       </div>
 
+      <app-application-entered-details [view]="view" [showDocuments]="true"></app-application-entered-details>
+
       <!-- Trades -->
       <h6 class="afd-title">Trade Classification</h6>
       <div class="table-responsive">

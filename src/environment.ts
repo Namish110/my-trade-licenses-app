@@ -1,4 +1,4 @@
 export const environment = {
   production: false,
-  googleMapsApiKey: 'AIzaSyC0OS5Y8ZgVUMGj4OEJV5449VbILcwdzy4'   
+  googleMapsApiKey: 'AIzaSyBdb9a4LIj6aaLdxOB47HRZKD8ouOB344Q'
 };

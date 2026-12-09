@@ -232,6 +232,33 @@ export class TraderLicenses implements OnInit {
     this.router.navigate(['/trader/new-licenses']);
   }
 
+  deletingId: number | null = null;
+
+  deleteDraft(app: LicenceApplicationDetails): void {
+    if (this.deletingId || app.isSubmittedId || app.awaitingSubmission || !this.isDraft(app.applicationStatus)) return;
+    if (!window.confirm('Delete this unpaid draft application? This cannot be undone.')) return;
+    const id = app.licenceApplicationID;
+    this.deletingId = id;
+    this.tradelicensesservice.deleteDraft(id).subscribe({
+      next: () => {
+        this.deletingId = null;
+        if (localStorage.getItem('draftLicenceApplicationId') === String(id)) {
+          localStorage.removeItem('draftLicenceApplicationId');
+          localStorage.removeItem('newLicenceFormDraft');
+        }
+        this.notificationservice.show('Draft deleted.', 'success');
+        this.loadAppliedLicensesApplicationByLoginId();
+        this.loadLicences();
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.deletingId = null;
+        this.notificationservice.show(err?.error?.message || err?.error?.Message || 'Unable to delete this draft. Please try again.', 'error');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
   completingId: number | null = null;
 
   /** Paid but never reached the officers (payment redirect failed): submit it now, no new payment. */

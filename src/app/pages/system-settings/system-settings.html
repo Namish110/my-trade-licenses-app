@@ -17,6 +17,22 @@
   <p class="text-success" *ngIf="validityMessage" role="status">{{ validityMessage }}</p>
   <button type="button" class="btn btn-primary" [disabled]="validityLoading || validitySaving || !validityAvailable" (click)="saveValidity()">{{ validitySaving ? 'Saving...' : 'Save validity' }}</button>
 </div>
+
+<div class="card">
+  <h3>Session Timeout</h3>
+  <p>How long a user stays logged in before the session expires. Applies to new logins only — existing sessions keep their current expiry. Minimum 15 minutes, maximum 1440 minutes (24 hours).</p>
+  <div class="form-row">
+    <label for="sessionTimeoutMinutes">Timeout in minutes</label>
+    <input id="sessionTimeoutMinutes" type="number" min="15" max="1440" step="1" [(ngModel)]="sessionTimeoutMinutes" [disabled]="sessionTimeoutLoading || sessionTimeoutSaving || !sessionTimeoutAvailable" />
+  </div>
+  <p class="text-muted small" *ngIf="sessionTimeoutAvailable">
+    Current: {{ sessionTimeoutMinutes }} minutes ({{ sessionTimeoutMinutes >= 60 ? (sessionTimeoutMinutes / 60 | number:'1.0-1') + ' hours' : sessionTimeoutMinutes + ' min' }})
+  </p>
+  <p class="text-danger" *ngIf="sessionTimeoutError" role="alert">{{ sessionTimeoutError }}</p>
+  <p class="text-success" *ngIf="sessionTimeoutMessage" role="status">{{ sessionTimeoutMessage }}</p>
+  <button type="button" class="btn btn-primary" [disabled]="sessionTimeoutLoading || sessionTimeoutSaving || !sessionTimeoutAvailable" (click)="saveSessionTimeout()">{{ sessionTimeoutSaving ? 'Saving...' : 'Save timeout' }}</button>
+</div>
+
 <div class="alert alert-warning d-flex gap-2 align-items-start" role="status" *ngIf="!isConfigurable">
   <i class="bi bi-exclamation-triangle-fill mt-1"></i>
   <div>

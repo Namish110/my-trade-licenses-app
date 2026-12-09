@@ -27,7 +27,7 @@ import { concatMap, retry, toArray } from 'rxjs/operators';
 import { LoaderService } from '../../shared/components/loader/loader.service';
 import { TradeLicenceStateService } from '../../shared/services/trade-licenses-service';
 import { NgSelectModule } from '@ng-select/ng-select';
-import { LICENCE_DOCUMENTS, LicenceDocumentDefinition } from '../../core/config/licence-documents.config';
+import { LICENCE_DOCUMENTS_FALLBACK, LICENCE_DOCUMENT_RULES, LicenceDocumentDefinition } from '../../core/config/licence-documents.config';
 import { RenewalDraftContext, RenewLicensesService } from '../renew-license/renew-licenses.service';
 
 
@@ -206,6 +206,7 @@ selectedRectangle!: google.maps.Rectangle;
   /** Leave the renewal (it stays saved under Renew License) and open an empty New Application. */
   startNewApplicationInstead(): void {
     localStorage.removeItem('draftLicenceApplicationId');
+    this.clearLocalDraft();
     this.renewal = null;
     this.tradeLicenseApplicationDetails = initializeApplicationDetails();
     this.tradeLicenseApplications = initializeTradeApplication();
@@ -622,6 +623,7 @@ autoDetectCurrentLocation() {
   private persistDraftApplicationId(licenceApplicationID: number): void {
     this.tradeLicenseApplications.licenceApplicationID = licenceApplicationID;
     localStorage.setItem('draftLicenceApplicationId', String(licenceApplicationID));
+    this.clearLocalDraft();
   }
 
   private async createDraftHeaderIfNeeded(): Promise<number> {
@@ -730,6 +732,11 @@ autoDetectCurrentLocation() {
     const bescom = (document.querySelector('#bescom') as HTMLInputElement)?.value;
     if (!bescom) {
       this.notificationservice.show('Please enter BESCOM RR Number', 'warning');
+      return;
+    }
+
+    if (!this.isRenewal && !String(this.floorNumber ?? '').trim()) {
+      this.notificationservice.show('Please enter Floor No in Address Information.', 'warning');
       return;
     }
 
@@ -877,6 +884,7 @@ autoDetectCurrentLocation() {
     ).subscribe();
   }
       this.currentStep++;
+      this.saveFormToLocal();
       // Zoneless: this can run after an await (draft creation) - redraw the new step.
       this.cdr.markForCheck();
 
@@ -899,6 +907,7 @@ autoDetectCurrentLocation() {
     ).subscribe();
   }
       this.currentStep--;
+      this.saveFormToLocal();
       this.cdr.markForCheck();
 
       if (this.currentStep === 4) {
@@ -1096,8 +1105,7 @@ autoDetectCurrentLocation() {
     }
   } = {};
 
-  // Same order / labels as the Documents step
-  readonly documentLabels: readonly LicenceDocumentDefinition[] = LICENCE_DOCUMENTS;
+  documentLabels: LicenceDocumentDefinition[] = [...LICENCE_DOCUMENTS_FALLBACK];
 
   // Documents already uploaded with a saved draft: documentId -> file name
   savedDocuments: { [documentId: number]: string } = {};
@@ -1126,8 +1134,9 @@ autoDetectCurrentLocation() {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      this.notificationservice.show('File size must be less than 5MB', 'warning');
+    if (file.size > LICENCE_DOCUMENT_RULES.maxFileSizeMb * 1024 * 1024) {
+      this.notificationservice.show(`The file "${file.name}" exceeds 2 MB. Please choose a PDF of 2 MB or less.`, 'warning');
+      event.target.value = '';
       return;
     }
 
@@ -1166,8 +1175,8 @@ autoDetectCurrentLocation() {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      this.notificationservice.show('File size must be less than 5MB', 'warning');
+    if (file.size > LICENCE_DOCUMENT_RULES.maxFileSizeMb * 1024 * 1024) {
+      this.notificationservice.show(`The file "${file.name}" exceeds 2 MB. Please choose a PDF of 2 MB or less.`, 'warning');
       event.target.value = '';
       return;
     }
@@ -1686,6 +1695,7 @@ fetchRoadWidth(lng: number, lat: number) {
     this.loadTradeMajors();
     this.loadGbaCorporations();
     this.loadZoneClassification();
+    this.loadDocumentTypes();
 
     // 2️⃣ Check if draft exists
     const draftId = localStorage.getItem('draftLicenceApplicationId');
@@ -1696,7 +1706,13 @@ fetchRoadWidth(lng: number, lat: number) {
       return;
     }
 
-    // 3️⃣ Fresh application (ONLY if no draft)
+    // 3️⃣ Try restoring from localStorage (steps 1-3 that were not yet saved to DB)
+    if (this.loadFormFromLocal()) {
+      this.notificationservice.show('Your unsaved application progress has been restored.', 'success');
+      return;
+    }
+
+    // 4️⃣ Fresh application (ONLY if no draft anywhere)
     this.tradeLicenseApplicationDetails = initializeApplicationDetails();
     this.tradeLicenseApplications = initializeTradeApplication();
     this.tradeLicenseApplications.licenceFromDate = new Date(this.applicationDate);
@@ -1895,10 +1911,96 @@ fetchRoadWidth(lng: number, lat: number) {
 
   private clearDraftAndStartFresh(message: string): void {
     localStorage.removeItem('draftLicenceApplicationId');
+    localStorage.removeItem('newLicenceFormDraft');
     this.tradeLicenseApplicationDetails = initializeApplicationDetails();
     this.tradeLicenseApplications = initializeTradeApplication();
     this.tradeLicenseApplications.licenceFromDate = new Date(this.applicationDate);
     this.notificationservice.show(message, 'warning');
+  }
+
+  private saveFormToLocal(): void {
+    try {
+      const state = {
+        details: this.tradeLicenseApplicationDetails,
+        app: {
+          tradeTypeID: this.tradeLicenseApplications.tradeTypeID,
+          bescomRRNumber: this.tradeLicenseApplications.bescomRRNumber,
+          gstNumber: this.tradeLicenseApplications.gstNumber,
+          panNumber: this.tradeLicenseApplications.panNumber,
+          licenceFromDate: this.tradeLicenseApplications.licenceFromDate,
+          licenceToDate: this.tradeLicenseApplications.licenceToDate,
+          noOfYearsApplied: this.tradeLicenseApplications.noOfYearsApplied,
+        },
+        tradeGrid: this.tradeGrid,
+        currentStep: this.currentStep,
+        floorNumber: this.floorNumber,
+        commencementDate: this.commencementDate,
+        parkingProvided: this.parkingProvided,
+        powerHP: this.powerHP,
+        generatorHP: this.generatorHP,
+        selectedTradeTypeID: this.selectedTradeType?.tradeTypeID ?? null,
+        selectedZoneClassificationID: this.selectedZoneClassification?.zonalClassificationID ?? null,
+        selectedCorporationID: this.selectedCorporation?.corporationID ?? null,
+        selectedGbaZoneID: this.selectedGbaZone?.gbaZoneID ?? null,
+        selectedGbaWardID: this.selectedGbaWard?.gbaWardID ?? null,
+        savedAt: new Date().toISOString(),
+      };
+      localStorage.setItem('newLicenceFormDraft', JSON.stringify(state));
+    } catch {}
+  }
+
+  private loadFormFromLocal(): boolean {
+    try {
+      const json = localStorage.getItem('newLicenceFormDraft');
+      if (!json) return false;
+      const state = JSON.parse(json);
+      if (!state?.details?.applicantName && !state?.details?.tradeName) return false;
+
+      this.tradeLicenseApplicationDetails = {
+        ...initializeApplicationDetails(),
+        ...state.details,
+      };
+      if (state.app) {
+        this.tradeLicenseApplications.tradeTypeID = state.app.tradeTypeID || 0;
+        this.tradeLicenseApplications.bescomRRNumber = state.app.bescomRRNumber || '';
+        this.tradeLicenseApplications.gstNumber = state.app.gstNumber || '';
+        this.tradeLicenseApplications.panNumber = state.app.panNumber || '';
+        if (state.app.licenceFromDate) this.tradeLicenseApplications.licenceFromDate = new Date(state.app.licenceFromDate);
+        if (state.app.licenceToDate) this.tradeLicenseApplications.licenceToDate = new Date(state.app.licenceToDate);
+        this.tradeLicenseApplications.noOfYearsApplied = state.app.noOfYearsApplied || 0;
+      }
+      this.tradeGrid = state.tradeGrid ?? [];
+      this.currentStep = state.currentStep ?? 1;
+      this.floorNumber = state.floorNumber ?? '';
+      this.commencementDate = state.commencementDate ?? '';
+      this.parkingProvided = state.parkingProvided ?? '';
+      this.powerHP = state.powerHP ?? 0;
+      this.generatorHP = state.generatorHP ?? 0;
+
+      this.ensureDraftMastersLoaded().then(() => {
+        if (state.selectedTradeTypeID && this.tradeTypes?.length) {
+          this.selectedTradeType = this.tradeTypes.find(t => t.tradeTypeID === state.selectedTradeTypeID) ?? null;
+        }
+        if (state.selectedZoneClassificationID && this.zoneClassifications?.length) {
+          this.selectedZoneClassification = this.zoneClassifications.find(z => z.zonalClassificationID === state.selectedZoneClassificationID) ?? null;
+        }
+        if (state.selectedCorporationID && this.gbaCorporations?.length) {
+          this.selectedCorporation = this.gbaCorporations.find(c => c.corporationID === state.selectedCorporationID) ?? null;
+          if (this.selectedCorporation) this.onCorporationChange();
+        }
+        this.calculateFee();
+        this.cdr.detectChanges();
+      });
+
+      this.calculateFee();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  clearLocalDraft(): void {
+    localStorage.removeItem('newLicenceFormDraft');
   }
 
   private applySelectionsFromDraft(): void {
@@ -2130,7 +2232,26 @@ fetchRoadWidth(lng: number, lat: number) {
         //console.error(err)
       }
     });
-    
+
+  }
+
+  loadDocumentTypes() {
+    this.newLicensesService.getActiveDocumentTypes().subscribe({
+      next: (res) => {
+        if (res) {
+          this.documentLabels = res
+            .filter((d: any) => ![10, 11].includes(Number(d.documentID ?? d.DocumentID)))
+            .map((d: any) => ({
+              key: 'doc_' + (d.documentID ?? d.DocumentID),
+              documentId: d.documentID ?? d.DocumentID,
+              label: d.documentName ?? d.DocumentName,
+              required: d.isMandatory ?? d.IsMandatory
+            }));
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => {}
+    });
   }
 
   //#endregion
@@ -2258,6 +2379,9 @@ fetchRoadWidth(lng: number, lat: number) {
   }
 
   saveDraft(): Promise<number> {
+    if (!this.isRenewal && !String(this.floorNumber ?? '').trim()) {
+      return Promise.reject({ error: { message: 'Please enter Floor No in Address Information before saving.' } });
+    }
     const existingDraftId = this.getCurrentDraftApplicationId();
     const existingTradeLicenceId = Number(this.tradeLicenseApplications.tradeLicenceID || 0);
     if (existingDraftId && existingTradeLicenceId) {
@@ -2412,7 +2536,7 @@ fetchRoadWidth(lng: number, lat: number) {
 
       if (!licenceAppId) {
         this.notificationservice.show('Invalid Licence Application ID');
-        resolve(); // resolve to avoid blocking caller
+        reject(new Error('Invalid Licence Application ID'));
         return;
       }
 
@@ -2464,7 +2588,10 @@ fetchRoadWidth(lng: number, lat: number) {
 
               this.newLicensesService
                 .saveOrUpdateDocument(formData)
-                .subscribe({ next: onDone, error: onDone });
+                .subscribe({ next: onDone, error: (err) => {
+                  this.notificationservice.show(this.getSaveErrorMessage(err), 'error');
+                  reject(err);
+                } });
             });
 
             otherDocsToUpload.forEach(od => {
@@ -2481,7 +2608,10 @@ fetchRoadWidth(lng: number, lat: number) {
 
               this.newLicensesService
                 .saveOrUpdateDocument(formData)
-                .subscribe({ next: onDone, error: onDone });
+                .subscribe({ next: onDone, error: (err) => {
+                  this.notificationservice.show(this.getSaveErrorMessage(err), 'error');
+                  reject(err);
+                } });
             });
 
           },

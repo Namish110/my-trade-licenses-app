@@ -1,3 +1,4 @@
+import { ApplicationView } from '../view-licenses-application/view-licenses-application.service';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { forkJoin, of } from 'rxjs';
@@ -15,7 +16,7 @@ import { LicenceProcessTimelineItem } from '../inspection/inspection.service';
 import { LicensesApplicationDocument } from '../inspection/inspection.model';
 import { stampPdfWithUploadDetails } from '../../shared/utils/pdf-stamp.util';
 import { ApplicationFullDetails } from '../../shared/components/application-full-details/application-full-details';
-import { buildApplicationPreviewPdf, PreviewApplicationData, PreviewDocument } from '../../shared/utils/pdf-preview.util';
+import { buildApplicationPreviewPdf, buildPreviewData, PreviewApplicationData, PreviewDocument } from '../../shared/utils/pdf-preview.util';
 
 interface AdminApplicationDetails {
   licenceApplicationID: number;
@@ -525,56 +526,29 @@ export class AdminLicenceApplicationDetails implements OnInit, OnDestroy {
   previewDownloading = false;
 
   downloadPreview(): void {
-    if (!this.details || this.previewDownloading) return;
+    const id = this.details?.licenceApplicationID;
+    if (!id || this.previewDownloading) return;
     this.previewDownloading = true;
     this.cdr.detectChanges();
-
-    const d = this.details;
-    const data: PreviewApplicationData = {
-      applicationNumber: d.applicationNumber || '—',
-      applicantName: d.applicantName || '—',
-      tradeName: d.tradeName || '—',
-      mobileNumber: d.mobileNumber || '—',
-      emailID: d.emailID || '—',
-      address: '—',
-      wardName: d.wardName || '—',
-      zoneName: d.zoneName || '—',
-      mohName: d.mohName || '—',
-      gstNumber: '—',
-      panNumber: '—',
-      statusName: d.licenceApplicationStatusName || '—',
-      submittedOn: d.applicationSubmitDate
-        ? new Date(d.applicationSubmitDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-        : '—',
-      trades: [],
-      totalFee: 0,
-      amountPaid: null,
-      gba: null,
-    };
-
-    const pdfDocs = this.documents.filter(doc => doc.ApplicationDocumentID);
-    if (pdfDocs.length === 0) {
-      this.finishPreview(data, []);
-      return;
-    }
-
-    const downloads = pdfDocs.map(doc =>
-      this.inspectionService.getDocumentDetailsById(doc.ApplicationDocumentID).pipe(
-        catchError(() => of(null))
-      )
-    );
-
-    forkJoin(downloads).subscribe({
-      next: (blobs) => {
-        const docs: PreviewDocument[] = [];
-        blobs.forEach((blob, i) => {
-          if (blob) {
-            docs.push({ documentName: pdfDocs[i].documentName || pdfDocs[i].FileName, blob: blob as Blob });
-          }
+    this.http.get<ApplicationView>(`/api/api/licence-application-view/submitted/${id}`).subscribe({
+      next: view => {
+        const data = buildPreviewData(view);
+        const files = (view.documents || []).filter(d => d.ApplicationDocumentID);
+        if (!files.length) { void this.finishPreview(data, []); return; }
+        forkJoin(files.map(d => this.inspectionService.getDocumentDetailsById(d.ApplicationDocumentID).pipe(catchError(() => of(null))))).subscribe({
+          next: blobs => {
+            const docs: PreviewDocument[] = [];
+            blobs.forEach((blob, i) => { if (blob) docs.push({ documentName: files[i].documentName || files[i].FileName, blob: blob as Blob }); });
+            void this.finishPreview(data, docs);
+          },
+          error: () => { void this.finishPreview(data, []); },
         });
-        this.finishPreview(data, docs);
       },
-      error: () => this.finishPreview(data, [])
+      error: () => {
+        this.previewDownloading = false;
+        this.notificationService.show('Unable to load full application details for the preview.', 'error');
+        this.cdr.detectChanges();
+      },
     });
   }
 

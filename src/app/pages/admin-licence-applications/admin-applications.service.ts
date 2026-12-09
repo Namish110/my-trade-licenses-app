@@ -52,6 +52,8 @@ export interface AdminApplicationsQuery {
   wardId?: number | null;
   licenceApplicationId?: number | null;
   applicationNumber?: string | null;
+  fromDate?: string | null;
+  toDate?: string | null;
   pageNumber: number;
   pageSize: number;
 }
@@ -71,6 +73,8 @@ export class AdminApplicationsService {
       .set('pageNumber', query.pageNumber.toString())
       .set('pageSize', query.pageSize.toString());
 
+    if (query.fromDate) params = params.set('fromDate', query.fromDate);
+    if (query.toDate) params = params.set('toDate', query.toDate);
     if (query.corporationId) {
       params = params.set('corporationId', query.corporationId.toString());
     }

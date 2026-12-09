@@ -30,6 +30,10 @@ export class TradeLicensesService {
     );
   }
 
+  deleteDraft(id: number): Observable<{ deleted: boolean }> {
+    return this.http.delete<{ deleted: boolean }>(`${this.baseUrl}/licence-application/draft/${id}`);
+  }
+
   /** Paid but not submitted (payment redirect failed): run the submission steps again. */
   completeSubmission(licenceApplicationID: number): Observable<{ submitted: boolean; applicationNumber?: string }> {
     return this.http.post<{ submitted: boolean; applicationNumber?: string }>(

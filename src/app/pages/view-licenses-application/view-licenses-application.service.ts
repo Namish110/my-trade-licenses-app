@@ -26,6 +26,7 @@ export interface ApplicationView {
     zonalClassificationName: string | null;
     tradeTypeName: string | null;
     landLineNumber: string | null;
+    floorNumber?: string | null;
     licenceNumber: string | null;
     newlicenceNumber: string | null;
   } | null;
@@ -51,6 +52,7 @@ export interface ApplicationView {
     FileName: string;
     EntryDate: string;
   }[];
+  powerDetails?: { powerHP: number; generatorHP: number } | null;
   geo: {
     Latitude: number;
     Longitude: number;

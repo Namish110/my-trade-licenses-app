@@ -160,6 +160,10 @@ getDraftByLogin(loginId: number) {
     return this.get<TradeLicensesFee>(`/trade-licence-fees/by-trade-sub/${tradeSubId}`);
   }
 
+  getActiveDocumentTypes(): Observable<{ DocumentID: number; DocumentName: string; IsMandatory: boolean; IsActive: boolean; SortOrder: number }[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/master-documents/active`);
+  }
+
   saveOrUpdateDocument(formData: FormData): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/licence-documents/save-update`,formData);
   }
