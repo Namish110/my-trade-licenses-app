@@ -132,7 +132,7 @@
         <div class="row g-3">
           <div class="col-md-4">
             <label>Email</label>
-            <input class="form-control" [(ngModel)]="tradeLicenseApplicationDetails.emailID">
+            <input class="form-control" type="email" [(ngModel)]="tradeLicenseApplicationDetails.emailID" pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}" placeholder="example@email.com">
           </div>
           <div class="col-md-4">
             <label class="required">Mobile No.</label>
@@ -208,12 +208,26 @@
 
         <h5 class="section-title mt-4">Address Information</h5>
         <div class="row g-3">
-          <!-- <div class="col-md-3"><input class="form-control" placeholder="Ward"></div> -->
-          <div class="col-md-3"><input class="form-control" placeholder="Door No *" id="doorNo" [(ngModel)]="tradeLicenseApplicationDetails.doorNumber" [readonly]="isRenewal"></div>
-          <div class="col-md-3"><input class="form-control" placeholder="Floor No *" id="floorNo" [(ngModel)]="floorNumber" [readonly]="isRenewal"></div>
-          <div class="col-md-3"><input class="form-control" placeholder="Street Name *" id="street" [(ngModel)]="tradeLicenseApplicationDetails.address1" [readonly]="isRenewal"></div>
-          <div class="col-md-3"><input class="form-control" placeholder="Area Name *" id="area" [(ngModel)]="tradeLicenseApplicationDetails.address2" [readonly]="isRenewal"></div>
-          <div class="col-md-3"><input class="form-control" placeholder="Pincode *" id="pincode" [(ngModel)]="tradeLicenseApplicationDetails.pincode" [readonly]="isRenewal"></div>
+          <div class="col-md-3">
+            <label class="required">Door No.</label>
+            <input class="form-control" placeholder="Enter Door No" id="doorNo" [(ngModel)]="tradeLicenseApplicationDetails.doorNumber" [readonly]="isRenewal">
+          </div>
+          <div class="col-md-3">
+            <label class="required">Floor No.</label>
+            <input class="form-control" placeholder="Enter Floor No" id="floorNo" [(ngModel)]="floorNumber" [readonly]="isRenewal">
+          </div>
+          <div class="col-md-3">
+            <label class="required">Street Name</label>
+            <input class="form-control" placeholder="Enter Street Name" id="street" [(ngModel)]="tradeLicenseApplicationDetails.address1" [readonly]="isRenewal">
+          </div>
+          <div class="col-md-3">
+            <label class="required">Area Name</label>
+            <input class="form-control" placeholder="Enter Area Name" id="area" [(ngModel)]="tradeLicenseApplicationDetails.address2" [readonly]="isRenewal">
+          </div>
+          <div class="col-md-3">
+            <label class="required">Pincode</label>
+            <input class="form-control" placeholder="Enter Pincode" id="pincode" maxlength="6" [(ngModel)]="tradeLicenseApplicationDetails.pincode" [readonly]="isRenewal">
+          </div>
         </div>
 
         <h5 class="section-title mt-4">Property Identification</h5>

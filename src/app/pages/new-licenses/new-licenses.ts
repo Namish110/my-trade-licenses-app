@@ -746,8 +746,20 @@ autoDetectCurrentLocation() {
     const area = (document.querySelector('#area') as HTMLInputElement)?.value;
     const pincode = (document.querySelector('#pincode') as HTMLInputElement)?.value;
 
-    if (!doorNo || !street || !area || !pincode) {
-      this.notificationservice.show('Please fill complete Address Information', 'warning');
+    if (!doorNo) {
+      this.notificationservice.show('Please enter Door No. in Address Information', 'warning');
+      return;
+    }
+    if (!street) {
+      this.notificationservice.show('Please enter Street Name in Address Information', 'warning');
+      return;
+    }
+    if (!area) {
+      this.notificationservice.show('Please enter Area Name in Address Information', 'warning');
+      return;
+    }
+    if (!pincode) {
+      this.notificationservice.show('Please enter Pincode in Address Information', 'warning');
       return;
     }
 

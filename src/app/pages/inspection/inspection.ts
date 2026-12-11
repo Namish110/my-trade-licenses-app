@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -12,7 +12,8 @@ import { AllApprovedApplication, ApprovedApplications, LicenceApplicationModel, 
 import { AfterViewInit, Inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { TokenService } from '../../core/services/token.service';
-import { GoogleMapsModule } from '@angular/google-maps';
+import { GoogleMapsModule, GoogleMap } from '@angular/google-maps';
+import { GoogleMapsService } from '../../core/services/google-maps.service';
 import { LocationDetails, LicensesApplicationDocument } from './inspection.model';
 import { LicenceProcessTimelineItem } from './inspection.service';
 import { stampPdfWithUploadDetails } from '../../shared/utils/pdf-stamp.util';
@@ -48,6 +49,13 @@ export function validateRemarks(remarks: string): string | null {
   styleUrl: './inspection.css',
 })
 export class Inspection implements OnDestroy {
+  @ViewChild('locationSearchInput') locationSearchInput!: ElementRef<HTMLInputElement>;
+  @ViewChild(GoogleMap) googleMapRef!: GoogleMap;
+
+  private readonly mapsService = inject(GoogleMapsService);
+  readonly mapsScriptLoaded = this.mapsService.loaded;
+  private mapMarker!: google.maps.Marker;
+
   applicationNo!: string;
   role = '';
   get isSeniorApprover(): boolean {
@@ -106,6 +114,126 @@ export class Inspection implements OnDestroy {
     if (!this.isSeniorApprover) {
       this.loadDocumentTypes();
     }
+  }
+
+  // ── Editable application fields (Health Supervisor only) ──
+  editFormVisible = false;
+  editFormLoading = false;
+  editFormSaving = false;
+  editForm = {
+    applicantName: '',
+    tradeName: '',
+    doorNumber: '',
+    floorNumber: '',
+    address1: '',
+    address2: '',
+    address3: '',
+    street: '',
+    pincode: '',
+    emailID: '',
+    mobileNumber: '',
+    landLineNumber: '',
+    pidNumber: '',
+    khathaNumber: '',
+    surveyNumber: '',
+    bescomRRNumber: '',
+    gstNumber: '',
+    panNumber: '',
+    powerHP: null as number | null,
+    generatorHP: null as number | null,
+  };
+
+  loadEditableFields(): void {
+    const appId = this.licenceApplicationDetails?.licenceApplicationID;
+    if (!appId) return;
+
+    this.editFormLoading = true;
+    this.cdr.markForCheck();
+
+    this.inspectionservice.getFullApplicationView(appId).subscribe({
+      next: (view: any) => {
+        const app = { ...(view?.application ?? {}), ...(view?.master ?? {}) };
+        this.editForm.applicantName = app.applicantName || '';
+        this.editForm.tradeName = app.tradeName || '';
+        this.editForm.doorNumber = app.doorNumber || '';
+        this.editForm.floorNumber = view?.extra?.floorNumber || '';
+        this.editForm.address1 = app.address1 || '';
+        this.editForm.address2 = app.address2 || '';
+        this.editForm.address3 = app.address3 || '';
+        this.editForm.street = app.street || '';
+        this.editForm.pincode = String(app.pincode ?? '');
+        this.editForm.emailID = app.emailID || '';
+        this.editForm.mobileNumber = app.mobileNumber || '';
+        this.editForm.landLineNumber = view?.extra?.landLineNumber || app.landLineNumber || '';
+        this.editForm.pidNumber = app.PIDNumber || '';
+        this.editForm.khathaNumber = app.khathaNumber || '';
+        this.editForm.surveyNumber = app.surveyNumber || '';
+        this.editForm.bescomRRNumber = app.bescomRRNumber || '';
+        this.editForm.gstNumber = app.GSTNumber || '';
+        this.editForm.panNumber = app.PANNumber || '';
+        this.editForm.powerHP = view?.powerDetails?.powerHP ?? view?.powerDetails?.PowerHP ?? null;
+        this.editForm.generatorHP = view?.powerDetails?.generatorHP ?? view?.powerDetails?.GeneratorHP ?? null;
+        this.editFormVisible = true;
+        this.editFormLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.editFormLoading = false;
+        this.notificationservice.show('Unable to load application details for editing', 'error');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  saveEditableFields(): void {
+    const appId = this.licenceApplicationDetails?.licenceApplicationID;
+    if (!appId) return;
+
+    if (!this.editForm.applicantName?.trim()) {
+      this.notificationservice.show('Applicant name is required', 'warning');
+      return;
+    }
+    if (!this.editForm.tradeName?.trim()) {
+      this.notificationservice.show('Trade name is required', 'warning');
+      return;
+    }
+
+    this.editFormSaving = true;
+    this.cdr.markForCheck();
+
+    this.inspectionservice.staffUpdateApplication(appId, {
+      applicantName: this.editForm.applicantName,
+      tradeName: this.editForm.tradeName,
+      doorNumber: this.editForm.doorNumber,
+      floorNumber: this.editForm.floorNumber,
+      address1: this.editForm.address1,
+      address2: this.editForm.address2,
+      address3: this.editForm.address3,
+      street: this.editForm.street,
+      pincode: String(this.editForm.pincode ?? ''),
+      emailID: this.editForm.emailID,
+      landLineNumber: this.editForm.landLineNumber,
+      pidNumber: this.editForm.pidNumber,
+      khathaNumber: this.editForm.khathaNumber,
+      surveyNumber: this.editForm.surveyNumber,
+      bescomRRNumber: this.editForm.bescomRRNumber,
+      gstNumber: this.editForm.gstNumber,
+      panNumber: this.editForm.panNumber,
+      powerHP: this.editForm.powerHP,
+      generatorHP: this.editForm.generatorHP,
+    }).subscribe({
+      next: () => {
+        this.editFormSaving = false;
+        this.notificationservice.show('Application details updated successfully', 'success');
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.editFormSaving = false;
+        const reason = typeof err?.error === 'string' ? err.error : (err?.error?.message || err?.error?.Message || 'Failed to save');
+        this.notificationservice.show(reason, 'error');
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   paymentStatus: any = null;
@@ -203,34 +331,105 @@ export class Inspection implements OnDestroy {
   //For Map
   loadlocationDetails: LocationDetails | null = null;
   locationName: string = 'Not Available';
-  mapCenter!: google.maps.LatLngLiteral;
+  mapCenter: google.maps.LatLngLiteral = { lat: 12.9716, lng: 77.5946 };
+  mapZoom = 15;
 
-  mapOptions: google.maps.MapOptions = {
-    disableDefaultUI: false,
-    draggable: false,
-    zoomControl: false
-  };
+  get mapOptions(): google.maps.MapOptions {
+    return {
+      disableDefaultUI: false,
+      draggable: !this.isSeniorApprover,
+      zoomControl: true
+    };
+  }
 
-  markerOptions: google.maps.MarkerOptions = {
-    draggable: false
-  };
+  get markerOptions(): google.maps.MarkerOptions {
+    return { draggable: !this.isSeniorApprover };
+  }
 
   loadLocationDetailsDetails() {
     this.inspectionservice.getgeolocationByLicensesAppId(Number(this.applicationNo)).subscribe({
       next: (res) => {
         this.loadlocationDetails = res;
-        this.mapCenter = {
-          lat: Number(res.latitude),
-          lng: Number(res.longitude)
-        };
-        if (res.latitude != null) this.manualLatitude = String(res.latitude);
-        if (res.longitude != null) this.manualLongitude = String(res.longitude);
+        if (res.latitude != null && res.longitude != null) {
+          this.mapCenter = { lat: Number(res.latitude), lng: Number(res.longitude) };
+          this.mapZoom = 18;
+          this.manualLatitude = String(res.latitude);
+          this.manualLongitude = String(res.longitude);
+        }
+        this.manualRoadID = res.roadID || '';
+        this.manualRoadWidth = res.roadWidthMtrs != null ? String(res.roadWidthMtrs) : '';
+        this.manualRoadCategory = res.roadCategory || '';
+        this.manualRoadCategoryCode = res.roadCategoryCode || '';
         this.cdr.detectChanges();
+        if (!this.isSeniorApprover) {
+          setTimeout(() => this.initLocationAutocomplete(), 300);
+        }
       },
-      error: (err) => {
-        //console.error('Error fetching location details:', err);
-      }
+      error: () => {}
     });
+  }
+
+  // ── Interactive map (Health Supervisor) ──
+  onMapClick(event: google.maps.MapMouseEvent): void {
+    if (this.isSeniorApprover || !event.latLng) return;
+    this.setMapLocation(event.latLng.lat(), event.latLng.lng());
+  }
+
+  private setMapLocation(lat: number, lng: number): void {
+    this.manualLatitude = String(lat);
+    this.manualLongitude = String(lng);
+    this.mapCenter = { lat, lng };
+    this.mapZoom = 18;
+    this.cdr.markForCheck();
+
+    const mapInstance = this.googleMapRef?.googleMap;
+    if (mapInstance) {
+      if (!this.mapMarker) {
+        this.mapMarker = new google.maps.Marker({
+          position: { lat, lng },
+          map: mapInstance,
+          draggable: true
+        });
+        this.mapMarker.addListener('dragend', (e: google.maps.MapMouseEvent) => {
+          if (e.latLng) this.setMapLocation(e.latLng.lat(), e.latLng.lng());
+        });
+      } else {
+        this.mapMarker.setPosition({ lat, lng });
+      }
+    }
+  }
+
+  private initLocationAutocomplete(): void {
+    if (!this.locationSearchInput?.nativeElement) return;
+    if (typeof google === 'undefined' || !google.maps?.places) return;
+
+    const autocomplete = new google.maps.places.Autocomplete(
+      this.locationSearchInput.nativeElement,
+      { componentRestrictions: { country: 'in' }, fields: ['geometry', 'formatted_address'] }
+    );
+    autocomplete.addListener('place_changed', () => {
+      const place = autocomplete.getPlace();
+      if (!place.geometry?.location) return;
+      this.setMapLocation(place.geometry.location.lat(), place.geometry.location.lng());
+    });
+  }
+
+  detectCurrentLocation(): void {
+    if (!navigator.geolocation) {
+      this.notificationservice.show('Geolocation not supported by your browser', 'warning');
+      return;
+    }
+    this.notificationservice.show('Detecting current location...', 'info');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        this.setMapLocation(pos.coords.latitude, pos.coords.longitude);
+        this.notificationservice.show('Location detected', 'success');
+      },
+      () => {
+        this.notificationservice.show('Location permission denied. Please search manually.', 'warning');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   }
 
   // ── Manual document upload (Health Supervisor only) ──
@@ -292,9 +491,13 @@ export class Inspection implements OnDestroy {
     });
   }
 
-  // ── Manual lat/long entry (Health Supervisor only) ──
+  // ── Manual location fields (Health Supervisor only) ──
   manualLatitude: string = '';
   manualLongitude: string = '';
+  manualRoadID: string = '';
+  manualRoadWidth: string = '';
+  manualRoadCategory: string = '';
+  manualRoadCategoryCode: string = '';
   geoSaving = false;
 
   saveManualGeolocation() {
@@ -316,10 +519,10 @@ export class Inspection implements OnDestroy {
       licenceApplicationID,
       latitude: lat,
       longitude: lng,
-      roadID: this.loadlocationDetails?.roadID || '',
-      roadWidthMtrs: this.loadlocationDetails?.roadWidthMtrs || 0,
-      roadCategoryCode: this.loadlocationDetails?.roadCategoryCode || '',
-      roadCategory: this.loadlocationDetails?.roadCategory || '',
+      roadID: this.manualRoadID,
+      roadWidthMtrs: parseFloat(this.manualRoadWidth) || 0,
+      roadCategoryCode: this.manualRoadCategoryCode,
+      roadCategory: this.manualRoadCategory,
       loginID: loginId
     }).subscribe({
       next: () => {

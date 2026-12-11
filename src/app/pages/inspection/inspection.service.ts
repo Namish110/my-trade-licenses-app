@@ -180,5 +180,33 @@ export class InspectionService {
     return this.http.post(`${this.baseUrl}/geolocation/confirm-save`, payload);
   }
 
+  getFullApplicationView(licenceApplicationId: number) {
+    return this.http.get<any>(`${this.baseUrl}/licence-application-view/submitted/${licenceApplicationId}`);
+  }
+
+  staffUpdateApplication(licenceApplicationId: number, payload: {
+    applicantName?: string;
+    tradeName?: string;
+    doorNumber?: string;
+    floorNumber?: string;
+    address1?: string;
+    address2?: string;
+    address3?: string;
+    street?: string;
+    pincode?: string;
+    emailID?: string;
+    landLineNumber?: string;
+    pidNumber?: string;
+    khathaNumber?: string;
+    surveyNumber?: string;
+    bescomRRNumber?: string;
+    gstNumber?: string;
+    panNumber?: string;
+    powerHP?: number | null;
+    generatorHP?: number | null;
+  }) {
+    return this.http.put(`${this.baseUrl}/licence-application-view/submitted/${licenceApplicationId}/staff-update`, payload);
+  }
+
 }
 
